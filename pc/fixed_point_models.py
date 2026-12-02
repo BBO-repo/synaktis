@@ -121,10 +121,20 @@ def vectors_chirp(rng, n):
     return np.array(stim, dtype=np.int64), np.array(out, dtype=np.int64)
 
 
+def vectors_additive_pilot(rng, n):
+    """stim: d_i d_q p_i p_q gain; expected: y_i y_q."""
+    corners = np.array([-32768, 0, 32767], dtype=np.int64)
+    grid = np.stack(np.meshgrid(*[corners] * 5, indexing="ij"), axis=-1).reshape(-1, 5)
+    stim = np.vstack([grid, rng.integers(-32768, 32768, size=(n, 5), dtype=np.int64)])
+    y = [saturate(stim[:, v] + round_shift(stim[:, 4] * stim[:, v + 2], WEIGHT_FRAC)) for v in (0, 1)]
+    return stim, np.stack(y, axis=1)
+
+
 # Each block added here: BLOCKS["name"] = function(rng, n) -> (stim, expected)
 BLOCKS = {"complex_mult": vectors_complex_mult}
 BLOCKS["nco"] = vectors_nco
 BLOCKS["chirp"] = vectors_chirp
+BLOCKS["additive_pilot"] = vectors_additive_pilot
 
 
 def main():
