@@ -1,23 +1,44 @@
-# ignore ModelSim generated files and directories (temp files and so on)
-[_@]*
+# External sources, fetched by scripts (never committed)
+/external/
 
-# ignore compilation output of ModelSim
+# Build tree and outputs
+/build/
+/out/
+
+# Vivado / Vitis generated files
+*.cache/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.gen/
+.Xil/
+*.jou
+*.log
+*.str
+*.pb
+vivado*.backup.*
+
+# ModelSim / Questa simulation outputs
 *.mti
-*.dat
-*.dbs
-*.psm
-*.bak
-*.cmp
-*.jpg
-*.html
-*.bsf
-
-# ignore simulation output of ModelSim
-wlf*
 *.wlf
 *.vstf
 *.ucdb
-cov*/
 transcript*
-sc_dpiheader.h
 vsim.dbg
+sc_dpiheader.h
+
+# Large binaries: published as GitHub Release assets, not in git
+*.img
+*.img.gz
+*.img.xz
+*.xsa
+*.bit
+BOOT.BIN
+
+# Editors and OS
+.vscode/
+*.swp
+*.bak
+*~
+.DS_Store

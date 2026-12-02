@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SYNAKTIS Setup Guide</title>
+<style>
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --ink: #0b1f3a;
+  --text: #1d2733;
+  --muted: #5b6776;
+  --line: #dde2e8;
+  --accent: #138ca2;
+  --accent-soft: #e3f3f6;
+  --code-bg: #f0f2f5;
+  --ready: #1f7a3d;
+  --ready-bg: #e4f4e9;
+  --draft: #9a5b00;
+  --draft-bg: #fdf0dc;
+  --todo: #5b6776;
+  --todo-bg: #eceff3;
+  --warn-bg: #fff6e5;
+  --warn-line: #e3a530;
+  --win: #2b5797;
+  --lin: #c2410c;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e141b; --panel: #151d27; --ink: #d9e6f5; --text: #d3dae3; --muted: #93a0b0;
+    --line: #2a3542; --accent: #3fb6cc; --accent-soft: #14303a; --code-bg: #1b2531;
+    --ready: #6fcf8f; --ready-bg: #173022; --draft: #f0b35a; --draft-bg: #33260f;
+    --todo: #93a0b0; --todo-bg: #222c38; --warn-bg: #2d2412; --warn-line: #b8862a;
+    --win: #7aa7e8; --lin: #f0915a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e141b; --panel: #151d27; --ink: #d9e6f5; --text: #d3dae3; --muted: #93a0b0;
+  --line: #2a3542; --accent: #3fb6cc; --accent-soft: #14303a; --code-bg: #1b2531;
+  --ready: #6fcf8f; --ready-bg: #173022; --draft: #f0b35a; --draft-bg: #33260f;
+  --todo: #93a0b0; --todo-bg: #222c38; --warn-bg: #2d2412; --warn-line: #b8862a;
+  --win: #7aa7e8; --lin: #f0915a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+}
+code, pre, kbd { font-family: ui-monospace, "Cascadia Code", Consolas, "DejaVu Sans Mono", monospace; font-size: .9em; }
+code { background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 .35em; background: var(--panel); }
+a { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 40px; padding: 0 clamp(16px, 3vw, 48px); }
+nav.toc { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 24px 0; font-size: 14px; }
+nav.toc .progress { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+nav.toc .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 6px; }
+nav.toc .bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc > ol > li { margin: 10px 0 2px; font-weight: 600; color: var(--ink); }
+nav.toc ol ol li { font-weight: 400; margin: 2px 0; }
+nav.toc a { color: var(--text); text-decoration: none; display: flex; gap: 6px; align-items: baseline; padding: 1px 0; }
+nav.toc a:hover { color: var(--accent); }
+nav.toc .toc-row { display: flex; align-items: baseline; gap: 4px; }
+nav.toc .toc-chev, nav.toc .toc-chev-space { flex: none; width: 18px; }
+nav.toc .toc-chev { background: none; border: 0; padding: 0; cursor: pointer; color: var(--muted); font-size: 12px; transition: transform .2s; }
+nav.toc .toc-chev:hover { color: var(--accent); }
+nav.toc .toc-chev.folded { transform: rotate(-90deg); }
+nav.toc ol ol { padding-left: 22px; }
+nav.toc li.toc-sub { margin-top: 8px; display: flex; align-items: baseline; gap: 4px; }
+nav.toc li.toc-sub a { font-weight: 600; font-size: 13px; color: var(--muted); }
+nav.toc li.toc-sub-h4 { padding-left: 8px; margin-top: 4px; }
+h3.subsec { font-size: 19px; color: var(--ink); margin: 30px 0 4px; }
+h4.subsec { font-size: 16px; color: var(--accent); margin: 22px 0 4px; }
+.subsec-intro { color: var(--muted); margin: 0 0 10px; }
+nav.toc a .tick { width: 1em; flex: none; color: var(--accent); }
+
+main { padding: 24px 0 80px; min-width: 0; }
+header.top { display: flex; align-items: center; gap: 18px; padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 24px; flex-wrap: wrap; }
+header.top svg { width: 84px; height: 70px; flex: none; }
+header.top > div { flex: 1 1 200px; min-width: 0; }
+header.top h1 { margin: 0; color: var(--ink); font-size: 28px; letter-spacing: .04em; }
+header.top p { margin: 2px 0 0; color: var(--muted); }
+.theme-btn { margin-left: auto; background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: 13px; }
+
+.s-ink { stroke: var(--ink); fill: none; }
+.s-beam { stroke: var(--accent); fill: none; }
+.f-ink { fill: var(--ink); }
+
+h2 { color: var(--ink); margin: 48px 0 8px; font-size: 22px; padding-top: 8px; }
+h2 .part { color: var(--accent); font-weight: 700; margin-right: 6px; }
+[hidden] { display: none !important; }
+.part-toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+h2.part-toggle { border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.part-toggle:hover .chev, .part-toggle:focus-visible .chev { color: var(--accent); }
+.part-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.part-toggle .part-count { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--muted); }
+.part-toggle .chev { color: var(--muted); font-size: 14px; transition: transform .2s; width: 1em; text-align: center; }
+.part-toggle.collapsed .chev { transform: rotate(-90deg); }
+.part-body { padding-top: 8px; }
+.fold-all { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+.fold-all span { width: 62px; font-size: 12px; color: var(--muted); }
+.fold-all button { font: 12px system-ui, sans-serif; background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 2px 8px; cursor: pointer; }
+.fold-all button:hover { color: var(--accent); border-color: var(--accent); }
+.toc-btn { font: 12px system-ui, sans-serif; background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 3px 9px; cursor: pointer; }
+.toc-btn:hover { color: var(--accent); border-color: var(--accent); }
+nav.toc .toc-head { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+#toc-show { position: fixed; top: 16px; left: 16px; z-index: 10; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+body.toc-hidden .layout { grid-template-columns: minmax(0, 1fr); }
+body.toc-hidden nav.toc { display: none; }
+@media (max-width: 1100px) { body.toc-hidden main { padding-top: 60px; } }
+.part-intro { color: var(--muted); margin: 0 0 16px; }
+
+.step { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 22px; margin: 16px 0; }
+.step.done { border-color: var(--accent); }
+.step-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.step-head h3 { margin: 0; font-size: 17px; color: var(--ink); flex: 1 1 auto; }
+.step-head h3 .num { color: var(--muted); font-weight: 500; margin-right: 6px; }
+.badge { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; white-space: nowrap; }
+.badge.ready { color: var(--ready); background: var(--ready-bg); }
+.badge.draft { color: var(--draft); background: var(--draft-bg); }
+.badge.todo { color: var(--todo); background: var(--todo-bg); }
+label.check { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
+label.check input { accent-color: var(--accent); width: 16px; height: 16px; }
+.step.todo-step { opacity: .8; border-style: dashed; }
+
+.where { display: inline-block; font-size: 11.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; padding: 0 7px; border-radius: 4px; margin: 10px 0 -2px; }
+.where.win { color: var(--panel); background: var(--win); }
+.where.lin { color: var(--panel); background: var(--lin); }
+.where.vmw { color: var(--panel); background: var(--todo); }
+
+.code { position: relative; margin: 8px 0 12px; }
+.code pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 0; overflow-x: auto; line-height: 1.45; }
+.code button { position: absolute; top: 6px; right: 6px; font: 12px system-ui, sans-serif; background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 2px 8px; cursor: pointer; }
+.code button:hover { color: var(--accent); border-color: var(--accent); }
+
+details.fold { border: 1px solid var(--line); border-radius: 8px; margin: 8px 0 12px; background: var(--panel); }
+details.fold > summary { cursor: pointer; padding: 8px 12px; color: var(--muted); font-size: 13.5px; user-select: none; }
+details.fold > summary:hover { color: var(--accent); }
+details.fold[open] > summary { border-bottom: 1px solid var(--line); }
+details.fold > .code { margin: 0; }
+details.fold > .code pre { border: 0; border-radius: 0 0 8px 8px; }
+.note, .warn { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0; }
+.warn { border-color: var(--warn-line); background: var(--warn-bg); }
+.note p, .warn p { margin: 4px 0; }
+
+.tbl { overflow-x: auto; margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+
+.legend { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); align-items: center; }
+.legend .lg { display: inline-flex; gap: 6px; align-items: center; }
+
+/* overview diagram */
+.diagram { display: grid; grid-template-columns: minmax(0, 1fr) 140px minmax(0, 220px); gap: 0 10px; align-items: center; margin: 16px 0; font-size: 13.5px; }
+.box { border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel); }
+.box .t { font-weight: 700; color: var(--ink); font-size: 13px; margin-bottom: 6px; }
+.box.host { border-color: var(--win); }
+.box.vm { border-color: var(--lin); margin-top: 8px; }
+.box.board { border-color: var(--accent); }
+.box ul { margin: 0; padding-left: 18px; }
+.links { text-align: center; color: var(--muted); font-size: 12.5px; }
+.links div { border-top: 2px dashed var(--accent); padding-top: 3px; margin: 14px 0; }
+
+footer { margin-top: 60px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 14px; }
+
+@media (max-width: 1200px) {
+  .layout { grid-template-columns: 240px minmax(0, 1fr); gap: 28px; }
+}
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; gap: 0; padding: 0 16px; }
+  header.top h1 { font-size: 24px; }
+  .step { padding: 14px 14px; }
+  nav.toc {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 20;
+    width: min(85vw, 340px); max-height: none; padding: 16px;
+    background: var(--panel); border-right: 1px solid var(--line);
+    box-shadow: 4px 0 16px rgba(0,0,0,.25);
+    transform: translateX(-105%); transition: transform .2s;
+  }
+  body.toc-open nav.toc { transform: none; }
+  main { padding-top: 60px; }
+  .diagram { grid-template-columns: 1fr; }
+  .links div { border-top: none; border-left: 2px dashed var(--accent); padding: 0 0 0 8px; margin: 8px 0 8px 20px; text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<button type="button" class="toc-btn" id="toc-show" hidden>☰ Contents</button>
+<nav class="toc" id="toc">
+  <div class="toc-head"><button type="button" class="toc-btn" id="toc-hide">◀ Hide contents</button></div>
+  <div class="progress"><span id="progress-text">0 of 0 steps done</span><div class="bar"><span id="progress-bar"></span></div>
+    <div class="fold-all"><span>Page</span><button type="button" id="expand-all">Expand all</button><button type="button" id="collapse-all">Collapse all</button></div>
+    <div class="fold-all"><span>Contents</span><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div></div>
+  <ol id="toc-list"></ol>
+</nav>
+
+<main>
+<header class="top">
+  <svg viewBox="0 0 120 100" aria-label="SYNAKTIS logo">
+    <g stroke-width="2.4" opacity=".5">
+      <path class="s-ink" d="M10 85 A10 10 0 0 1 30 85"/>
+      <path class="s-ink" d="M23 85 A17 17 0 0 1 57 85"/>
+      <path class="s-ink" d="M36 85 A24 24 0 0 1 84 85"/>
+      <path class="s-ink" d="M49 85 A31 31 0 0 1 111 85"/>
+    </g>
+    <g stroke-width="4.5" stroke-linecap="round">
+      <path class="s-beam" d="M8 48.9 L104 13" opacity=".3"/>
+      <path class="s-beam" d="M8 63.9 L104 28" opacity=".6"/>
+      <path class="s-beam" d="M8 78.8 L104 42.9"/>
+    </g>
+    <g class="f-ink">
+      <rect x="16" y="81" width="8" height="8"/>
+      <rect x="36" y="81" width="8" height="8"/>
+      <rect x="56" y="81" width="8" height="8"/>
+      <rect x="76" y="81" width="8" height="8"/>
+    </g>
+  </svg>
+  <div>
+    <h1>SYNAKTIS</h1>
+    <p>Setup guide: from a bare PC (Windows or Linux) to a running ZedBoard + AD-FMCOMMS3 node</p>
+  </div>
+  <button class="theme-btn" id="theme-btn" type="button">Theme: auto</button>
+</header>
+
+<section id="about">
+  <p>This guide is meant to be <strong>replayed step by step</strong>. Follow the steps in order and run only what is written. If something does not behave as described, stop and report it: the guide is wrong and needs fixing.</p>
+  <p>Tick <em>Done</em> on each step as you go. Your progress is saved in this browser only.</p>
+  <div class="legend">
+    <span class="lg"><span class="badge ready">ready</span> tested, follow as is</span>
+    <span class="lg"><span class="badge draft">draft</span> written, not yet tested end to end</span>
+    <span class="lg"><span class="badge todo">to be written</span> placeholder</span>
+  </div>
+  <div class="legend" style="margin-top:8px">
+    Where to type commands:
+    <span class="where win" style="margin:0">Windows</span>
+    <span class="where lin" style="margin:0">Linux host</span>
+    <span class="where vmw" style="margin:0">VMware</span>
+    <span class="where lin" style="margin:0">Ubuntu VM</span>
+  </div>
+
+  <h2 id="overview">Overview</h2>
+  <div class="diagram" role="img" aria-label="Host PC running VMware with an Ubuntu VM, connected by USB and Ethernet to the ZedBoard">
+    <div class="box host">
+      <div class="t">Host PC (Windows or Linux)</div>
+      <ul>
+        <li>VMware Workstation Pro</li>
+        <li>Shared folder (installers, build outputs): <code>D:\synaktis-share</code> on Windows</li>
+        <li>SD card writer</li>
+      </ul>
+      <div class="box vm">
+        <div class="t">Ubuntu 22.04 VM</div>
+        <ul>
+          <li>AMD Vivado / Vitis, ARM cross-compiler</li>
+          <li>Repository <code>~/synaktis</code>: everything is built here</li>
+          <li>Shared folder seen as <code>/mnt/share</code></li>
+        </ul>
+      </div>
+    </div>
+    <div class="links">
+      <div>USB: JTAG</div>
+      <div>USB: UART console</div>
+      <div>Ethernet</div>
+      <div>SD card</div>
+    </div>
+    <div class="box board">
+      <div class="t">SYNAKTIS node</div>
+      <ul>
+        <li>ZedBoard (Zynq-7020)</li>
+        <li>AD-FMCOMMS3 (AD9361)</li>
+        <li>Debian on SD card</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note">
+    <p><strong>Rule:</strong> build only inside the VM disk (<code>~/synaktis</code>), never on the shared folder. The shared folder is reached through the VMware tools and, on Windows, sits on NTFS (no symbolic links, no executable bit, case-insensitive): Vivado, kernel and root file system builds fail or crawl there.</p>
+    <p>If you also want the repository on the host, make a <strong>second clone</strong> there and keep both in sync with <code>git push</code> / <code>git pull</code> through GitHub. Never copy files between the two, and never put a working copy on the shared folder.</p>
+  </div>
+</section>
+
+<!-- ============================ PART A ============================ -->
+<h2 id="part-a"><span class="part">A</span>Prepare the host PC</h2>
+<p class="part-intro">One-time setup of the machine you work on. Follow only the sub-section that matches your PC.</p>
+
+<h3 class="subsec" id="a-win">A1 · Windows PC</h3>
+<p class="subsec-intro">Two ways to run the tools on Windows. Pick one: they cannot be used together, because the virtual machine needs the Windows hypervisor turned off and WSL needs it on.</p>
+
+<h4 class="subsec" id="a-win-vm">A1a · Using a virtual machine (VMware)</h4>
+<p class="subsec-intro">Recommended. Ubuntu runs in a VMware virtual machine, then continue with parts B and C.</p>
+
+<div class="step" data-step="a1">
+  <div class="step-head"><h3><span class="num">A1a.1</span>Check the hardware</h3><span class="badge draft">draft</span></div>
+  <div class="tbl"><table>
+    <tr><th></th><th>Minimum</th><th>Recommended</th></tr>
+    <tr><td>CPU</td><td>4 cores, VT-x / AMD-V</td><td>8 cores or more</td></tr>
+    <tr><td>RAM</td><td>24 GB (16 GB for the VM)</td><td>32 GB or more</td></tr>
+    <tr><td>Free disk (SSD)</td><td>250 GB</td><td>300 GB</td></tr>
+    <tr><td>USB</td><td colspan="2">2 free ports for the ZedBoard (JTAG and UART), 1 Ethernet port or USB adapter</td></tr>
+  </table></div>
+  <p>Check that hardware virtualization is enabled: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Esc</kbd> → <em>Performance</em> → <em>CPU</em> → <strong>Virtualization: Enabled</strong>. If it says <em>Disabled</em>, enable Intel VT-x / AMD-V (SVM) in the BIOS/UEFI setup.</p>
+</div>
+
+<div class="step" data-step="a2">
+  <div class="step-head"><h3><span class="num">A1a.2</span>Turn off the Windows hypervisor</h3><span class="badge draft">draft</span></div>
+  <p>If Hyper-V, WSL 2 or Core isolation is active, VMware runs on top of the Windows hypervisor and Vivado becomes much slower. Check first:</p>
+  <span class="where win">Windows</span>
+  <p>Run <code>msinfo32</code>, open <em>System Summary</em> and look at the bottom of the list:</p>
+  <ul>
+    <li><strong>Virtualization-based security</strong> should read <em>Not enabled</em>;</li>
+    <li>if you see <em>A hypervisor has been detected</em>, the Windows hypervisor is running.</li>
+  </ul>
+  <p>If either check fails:</p>
+  <ol>
+    <li><em>Windows Security</em> → <em>Device security</em> → <em>Core isolation details</em> → <strong>Memory integrity: Off</strong>.</li>
+    <li><em>Turn Windows features on or off</em>: untick <strong>Hyper-V</strong>, <strong>Virtual Machine Platform</strong> and <strong>Windows Hypervisor Platform</strong>.</li>
+    <li>In a PowerShell <strong>run as administrator</strong>:</li>
+  </ol>
+  <span class="where win">Windows · PowerShell (admin)</span>
+  <div class="code"><pre>bcdedit /set hypervisorlaunchtype off</pre></div>
+  <p>Reboot, then check <code>msinfo32</code> again.</p>
+  <div class="warn">
+    <p>This disables WSL 2 and Docker Desktop. On a company PC these settings may be enforced by policy: ask IT before changing them. VMware still works with the hypervisor on, only slower.</p>
+  </div>
+</div>
+
+<div class="step" data-step="a3">
+  <div class="step-head"><h3><span class="num">A1a.3</span>Install VMware Workstation Pro</h3><span class="badge draft">draft</span></div>
+  <p>VMware Workstation Pro is free for personal and commercial use. Download requires a free Broadcom account.</p>
+  <ol>
+    <li>Sign in at <code>support.broadcom.com</code>, search for <strong>VMware Workstation Pro</strong>, download the latest Windows release.</li>
+    <li>Run the installer with the default options. Reboot if asked.</li>
+  </ol>
+</div>
+
+<div class="step" data-step="a4">
+  <div class="step-head"><h3><span class="num">A1a.4</span>Download Ubuntu 22.04 LTS</h3><span class="badge draft">draft</span></div>
+  <p>Ubuntu 22.04 is the version supported by the AMD tools we use. Do not take a newer release.</p>
+  <ol>
+    <li>From <code>https://releases.ubuntu.com/22.04/</code>, download <code>ubuntu-22.04.5-desktop-amd64.iso</code> (or the latest 22.04.x) and the <code>SHA256SUMS</code> file.</li>
+    <li>Check the download:</li>
+  </ol>
+  <span class="where win">Windows · PowerShell</span>
+  <div class="code"><pre>Get-FileHash .\ubuntu-22.04.5-desktop-amd64.iso -Algorithm SHA256</pre></div>
+  <p>The hash must match the line of <code>SHA256SUMS</code> for that file.</p>
+</div>
+
+<div class="step" data-step="a5">
+  <div class="step-head"><h3><span class="num">A1a.5</span>Prepare the shared folder</h3><span class="badge draft">draft</span></div>
+  <p>Create this tree on a disk with enough space (the example uses <code>D:</code>):</p>
+  <div class="code"><pre>D:\synaktis-share\
+├── installers\      AMD installers + SHA256SUMS   (provided separately)
+├── sources-cache\   pinned archives of external sources
+└── out\             build outputs (SD card image, reports)</pre></div>
+  <p>Copy the installers you were given into <code>installers\</code>. They are not in the repository: AMD does not allow redistribution.</p>
+</div>
+
+<h4 class="subsec" id="a-win-wsl">A1b · Using WSL</h4>
+<p class="subsec-intro">Ubuntu runs in WSL 2 instead of a virtual machine. Parts B and C do not apply.</p>
+
+<div class="step todo-step" data-step="wsl1">
+  <div class="step-head"><h3><span class="num">A1b.1</span>Enable WSL 2</h3><span class="badge todo">to be written</span></div>
+</div>
+<div class="step todo-step" data-step="wsl2">
+  <div class="step-head"><h3><span class="num">A1b.2</span>Install Ubuntu 22.04 in WSL</h3><span class="badge todo">to be written</span></div>
+</div>
+<div class="step todo-step" data-step="wsl3">
+  <div class="step-head"><h3><span class="num">A1b.3</span>Give WSL access to the board's USB devices</h3><span class="badge todo">to be written</span></div>
+</div>
+
+<h3 class="subsec" id="a-linux">A2 · Linux PC</h3>
+<p class="subsec-intro">VMware Workstation Pro on a Linux host, tested on Debian 13 (kernel 6.12). Then continue with parts B and C.</p>
+
+<div class="step" data-step="lin1">
+  <div class="step-head"><h3><span class="num">A2.1</span>Check the prerequisites</h3><span class="badge ready">ready</span></div>
+  <p>Same hardware as <a href="#step-a1">A1a.1</a>. VMware builds its kernel modules on your machine, so you need a compiler and the headers of the running kernel:</p>
+  <span class="where lin">Linux host · Terminal</span>
+  <div class="code"><pre>sudo apt install build-essential linux-headers-$(uname -r)
+mokutil --sb-state</pre></div>
+  <p><code>mokutil</code> should print <em>SecureBoot disabled</em>. With Secure Boot on, the VMware modules must be signed before they load: this guide does not cover it.</p>
+</div>
+
+<div class="step" data-step="lin2">
+  <div class="step-head"><h3><span class="num">A2.2</span>Leave hardware virtualization free for VMware</h3><span class="badge ready">ready</span></div>
+  <p>Since kernel 6.12, KVM takes hold of VT-x / AMD-V as soon as its module loads, and VMware can no longer start a VM. Tell KVM to wait until it is actually used:</p>
+  <span class="where lin">Linux host · Terminal</span>
+  <div class="code"><pre>echo 'options kvm enable_virt_at_load=0' | sudo tee /etc/modprobe.d/kvm-vmware.conf
+sudo modprobe -r kvm_intel kvm &amp;&amp; sudo modprobe kvm_intel
+cat /sys/module/kvm/parameters/enable_virt_at_load</pre></div>
+  <p>The last command must print <code>N</code>. If <code>modprobe -r</code> refuses because the module is in use, reboot instead. On an AMD CPU, replace <code>kvm_intel</code> with <code>kvm_amd</code>.</p>
+</div>
+
+<div class="step" data-step="lin3">
+  <div class="step-head"><h3><span class="num">A2.3</span>Download VMware Workstation Pro for Linux</h3><span class="badge ready">ready</span></div>
+  <ol>
+    <li>Sign in at <code>support.broadcom.com</code>. The <em>username</em> is the e-mail address you registered with. Complete your profile (postal address) if asked: downloads stay disabled until it is done.</li>
+    <li><em>My Downloads</em> → <em>Free Software Downloads available HERE</em> → <em>VMware Workstation Pro</em>.</li>
+    <li>In the <strong>for Linux</strong> list, take the latest release (<strong>26H1u1</strong> at the time of writing). Tick <em>I agree to the Terms and Conditions</em> to enable the download icon.</li>
+    <li>Check the file against the SHA-256 shown on the download page:</li>
+  </ol>
+  <span class="where lin">Linux host · Terminal</span>
+  <div class="code"><pre>sha256sum VMware-Workstation-Full-*.bundle</pre></div>
+  <div class="note"><p>If the VM will later move to a Windows PC, use the <strong>same release</strong> on both, so the VM folder can simply be copied across.</p></div>
+</div>
+
+<div class="step" data-step="lin4">
+  <div class="step-head"><h3><span class="num">A2.4</span>Install VMware Workstation Pro</h3><span class="badge ready">ready</span></div>
+  <span class="where lin">Linux host · Terminal</span>
+  <div class="code"><pre>chmod +x VMware-Workstation-Full-*.bundle
+sudo ./VMware-Workstation-Full-*.bundle --console</pre></div>
+  <p>Each licence is shown in a pager (<code>--More--</code>): press <kbd>q</kbd> to jump to the end, then type <code>yes</code>. There are usually two licences in a row (Workstation, then OVF Tool). Keep the default answers for everything else.</p>
+</div>
+
+<div class="step" data-step="lin5">
+  <div class="step-head"><h3><span class="num">A2.5</span>Build the kernel modules and start VMware</h3><span class="badge ready">ready</span></div>
+  <span class="where lin">Linux host · Terminal</span>
+  <div class="code"><pre>sudo vmware-modconfig --console --install-all
+sudo systemctl enable --now vmware
+vmware &amp;</pre></div>
+  <p>VMware must open without any message about missing modules. <em>Help</em> → <em>About</em> shows the release from A2.3.</p>
+  <div class="warn"><p>After every kernel update, run <code>sudo vmware-modconfig --console --install-all</code> again (VMware also offers to do it at start-up).</p></div>
+</div>
+
+<!-- ============================ PART B ============================ -->
+<h2 id="part-b"><span class="part">B</span>Create the virtual machine</h2>
+<p class="part-intro">VM settings in VMware Workstation Pro, the same on a Windows or Linux host. Skip this part if you use WSL (A1b).</p>
+
+<div class="step" data-step="b1">
+  <div class="step-head"><h3><span class="num">B1</span>Create the VM</h3><span class="badge ready">ready</span></div>
+  <span class="where vmw">VMware</span>
+  <p><em>File</em> → <em>New Virtual Machine</em> → <strong>Custom (advanced)</strong>, then:</p>
+  <div class="tbl"><table>
+    <tr><th>Screen</th><th>Value</th></tr>
+    <tr><td>Hardware compatibility</td><td>Keep the default (<strong>Workstation 25H2 or later</strong> with release 26H1u1). Every PC that opens the VM needs at least that release: on an older Workstation, pick its version here instead.</td></tr>
+    <tr><td>Guest OS installation</td><td><strong>I will install the operating system later</strong></td></tr>
+    <tr><td>Guest OS</td><td>Linux → Ubuntu 64-bit</td></tr>
+    <tr><td>Name</td><td><code>synaktis-dev</code></td></tr>
+    <tr><td>Firmware</td><td>UEFI</td></tr>
+    <tr><td>Processors</td><td>1 processor × <strong>half the host's logical processors, at most 8</strong> (8 on a 16-thread CPU, 4 on an 8-thread one). Windows: <em>Task Manager</em> → <em>Performance</em> → <em>CPU</em> → <em>Logical processors</em>. Linux: <code>nproc</code>.</td></tr>
+    <tr><td>Memory</td><td>About half the host's RAM, at least 16 GB: <strong>16 GB</strong> on a 32 GB host, <strong>32 GB</strong> on a 64 GB host. Can be changed later with the VM powered off.</td></tr>
+    <tr><td>Network</td><td>NAT</td></tr>
+    <tr><td>I/O controller types</td><td>Keep the default (<em>LSI Logic</em>). It only drives SCSI disks, and the disk below is NVMe.</td></tr>
+    <tr><td>Virtual disk type</td><td><strong>NVMe</strong>: the fastest for build workloads, supported out of the box by Ubuntu 22.04.</td></tr>
+    <tr><td>Disk</td><td><strong>Create a new virtual disk</strong></td></tr>
+    <tr><td>Disk capacity</td><td><strong>150 GB</strong>, <em>Allocate all disk space now</em> unticked, <em>Store virtual disk as a single file</em>. The file starts small and only grows as data is written, up to about 100 GB once the tools are installed and built: keep that much free on the host. The disk can be enlarged later, never shrunk: 80 GB is too small.</td></tr>
+  </table></div>
+  <p>Before the first boot, open <em>Edit virtual machine settings</em>:</p>
+  <ul>
+    <li><em>CD/DVD</em>: <em>Use ISO image file</em> → the Ubuntu ISO from A4, <em>Connect at power on</em> ticked;</li>
+    <li><em>USB Controller</em>: USB compatibility <strong>USB 3.1</strong>;</li>
+    <li><em>Display</em>: untick <strong>Accelerate 3D graphics</strong>. With it, Ubuntu often hangs on a black screen at boot, right after the <code>fsck</code> line; Vivado does not need 3D;</li>
+    <li><em>Options</em> → <em>Shared Folders</em>: <strong>Always enabled</strong>, add <code>D:\synaktis-share</code> with the name <code>share</code>.</li>
+  </ul>
+</div>
+
+<!-- ============================ PART C ============================ -->
+<h2 id="part-c"><span class="part">C</span>Install Ubuntu in the VM</h2>
+<p class="part-intro">Base system, VMware integration and shared folder. Skip this part if you use WSL (A1b).</p>
+
+<div class="step" data-step="c1">
+  <div class="step-head"><h3><span class="num">C1</span>Install Ubuntu</h3><span class="badge ready">ready</span></div>
+  <p>Power on the VM and choose <em>Try or Install Ubuntu</em>, then <em>Install Ubuntu</em>:</p>
+  <ul>
+    <li>Language: <strong>English (US)</strong>: the AMD tools expect an English <code>en_US.UTF-8</code> locale; pick your keyboard layout separately.</li>
+    <li><em>Normal installation</em>, tick <em>Download updates while installing</em>. Leave <em>Install third-party software for graphics and Wi-Fi hardware…</em> unticked: a VM has neither.</li>
+    <li><em>Erase disk and install Ubuntu</em>: this is the VM disk only, not your PC.</li>
+    <li>User name: <code>dev</code>, computer name: <code>synaktis-dev</code>.</li>
+  </ul>
+  <p>At the end, reboot and log in.</p>
+  <span class="where vmw">VMware</span>
+  <p>Detach the installer: <em>VM</em> → <em>Settings</em> → <em>CD/DVD (SATA)</em>, untick <em>Connected</em> and <em>Connect at power on</em>, and select <strong>Use a physical drive: Auto detect</strong> (VMware refuses an empty <em>Use ISO image</em> field). An ISO path left there points to a file of this PC only, and VMware complains about it once the VM is copied to another PC.</p>
+</div>
+
+<div class="step" data-step="c2">
+  <div class="step-head"><h3><span class="num">C2</span>Update and install the VMware tools</h3><span class="badge ready">ready</span></div>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>sudo apt update
+sudo apt full-upgrade -y
+sudo apt install -y open-vm-tools-desktop git
+sudo reboot</pre></div>
+  <p>After the reboot the VM window resizes with VMware and copy/paste works between Windows and Ubuntu.</p>
+</div>
+
+<div class="step" data-step="c3">
+  <div class="step-head"><h3><span class="num">C3</span>Mount the shared folder</h3><span class="badge ready">ready</span></div>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>sudo mkdir -p /mnt/share
+echo '.host:/share  /mnt/share  fuse.vmhgfs-fuse  defaults,allow_other,uid=1000,gid=1000,nofail  0  0' | sudo tee -a /etc/fstab
+sudo systemctl daemon-reload
+sudo mount /mnt/share
+ls /mnt/share</pre></div>
+  <p>You should see <code>installers</code>, <code>sources-cache</code> and <code>out</code>. The mount comes back by itself at every boot.</p>
+</div>
+
+<div class="step" data-step="c4">
+  <div class="step-head"><h3><span class="num">C4</span>Take a snapshot</h3><span class="badge draft">draft</span></div>
+  <span class="where vmw">VMware</span>
+  <p>Shut down the VM, then <em>VM</em> → <em>Snapshot</em> → <em>Take Snapshot</em>, name <code>01-ubuntu-base</code>. You can come back here at any time if a later step goes wrong.</p>
+</div>
+
+<!-- ============================ PART D ============================ -->
+<h2 id="part-d"><span class="part">D</span>Get the repository</h2>
+<p class="part-intro">The private GitHub repository.</p>
+
+<div class="step" data-step="src1">
+  <div class="step-head"><h3><span class="num">D1</span>Clone the repository</h3><span class="badge ready">ready</span></div>
+  <p>Clone the repository in a dedicated folder on the VM disk:</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>git clone git@github.com:BBO-repo/synaktis.git ~/synaktis</pre></div>
+</div>
+
+
+<!-- ============================ PART E ============================ -->
+<h2 id="part-e"><span class="part">E</span>Install the AMD tools</h2>
+<p class="part-intro">Vivado and Vitis 2025.2, plus the Ubuntu packages used by the build. PetaLinux is not needed: the board runs Debian, built with <code>debootstrap</code>.</p>
+
+<div class="step" data-step="tools1">
+  <div class="step-head"><h3><span class="num">E1</span>System packages required by the tools</h3><span class="badge ready">ready</span></div>
+  <p>Install the Ubuntu packages needed by Vivado/Vitis and by the build: paste the whole block in a terminal (it asks for your password once).</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <details class="fold">
+    <summary>Commands (click to show or hide)</summary>
+    <div class="code"><pre># Update the system
+sudo apt-get update
+sudo apt-get upgrade -y
+
+# English UTF-8 locale expected by the AMD tools
+sudo apt-get install -y locales
+sudo locale-gen en_US.UTF-8
+
+# Libraries Vivado and Vitis need to run, not shipped by the AMD installer
+sudo apt-get install -y \
+  libtinfo5 libncurses5 default-jre rlwrap \
+  libgtk2.0-0 libswt-gtk-4-java xterm
+
+# Build: kernel, U-Boot, device tree, boot image
+sudo apt-get install -y \
+  build-essential git make bc flex bison libssl-dev libncurses-dev \
+  gcc-arm-linux-gnueabihf u-boot-tools device-tree-compiler \
+  python3 python3-pip curl wget unzip xz-utils cpio rsync
+
+# Build: Debian root file system and SD card image
+sudo apt-get install -y \
+  debootstrap qemu-user-static binfmt-support \
+  dosfstools e2fsprogs parted
+
+sudo apt-get autoremove -y</pre></div>
+  </details>
+  <p>The last lines must not show any <code>E:</code> error. Check the cross-compiler:</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>arm-linux-gnueabihf-gcc --version</pre></div>
+</div>
+<div class="step" data-step="tools2">
+  <div class="step-head"><h3><span class="num">E2</span>Install Vivado and Vitis (Zynq-7000 devices only)</h3><span class="badge ready">ready</span></div>
+  <p>You need a free AMD account (<code>account.amd.com</code>): the installer downloads the selected parts. Create the install folder, owned by you:</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>sudo mkdir -p /tools/Xilinx
+sudo chown $USER: /tools/Xilinx</pre></div>
+  <p>Download the <strong>AMD Unified Installer 2025.2 for Linux</strong> (<code>FPGAs_AdaptiveSoCs_Unified_SDI_2025.2_*_Lin64.bin</code>), then run it from its folder, without <code>sudo</code>:</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>chmod +x FPGAs_AdaptiveSoCs_Unified_SDI_2025.2_*_Lin64.bin
+./FPGAs_AdaptiveSoCs_Unified_SDI_2025.2_*_Lin64.bin</pre></div>
+  <p>In the installer:</p>
+  <div class="tbl"><table>
+    <tr><th>Screen</th><th>Value</th></tr>
+    <tr><td>Welcome</td><td>Ignore the newer-version message if any: we stay on 2025.2</td></tr>
+    <tr><td>Select Install Type</td><td>Your AMD account e-mail and password, <em>Download and Install Now</em></td></tr>
+    <tr><td>Select Product to Install</td><td><strong>Vivado</strong></td></tr>
+    <tr><td>Select Edition to Install</td><td><strong>Vivado ML Standard</strong> (free, covers the Zynq-7020)</td></tr>
+    <tr><td>Vivado ML Standard</td><td>Tick only:
+      <ul>
+        <li><em>Design Tools</em> → <em>Vivado Design Suite</em> → <strong>Vivado</strong>;</li>
+        <li><em>Design Tools</em> → <strong>Vitis Embedded Development</strong>;</li>
+        <li><em>Devices</em> → <em>SoCs</em> → <strong>Zynq-7000 All Programmable SoC</strong>.</li>
+      </ul>
+      Untick everything else, including Vitis HLS, Vitis Networking P4, Vitis Model Composer, Power Design Manager, DocNav, <em>7 Series</em> and the other device families, and <em>Acquire or Manage a License Key</em> (no licence is needed). The note <em>Cable Drivers are not installed on Linux</em> is expected: see E3.</td></tr>
+    <tr><td>Accept License Agreements</td><td>Tick the three <em>I Agree</em></td></tr>
+    <tr><td>Select Destination Directory</td><td><code>/tools/Xilinx</code>. Keep the shortcut options.</td></tr>
+  </table></div>
+  <p>The download and installation take a while (about an hour, depending on the connection). When it is done, check:</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>source /tools/Xilinx/2025.2/Vivado/settings64.sh
+vivado -version
+du -sh /tools/Xilinx</pre></div>
+  <p><code>vivado -version</code> must print <code>vivado v2025.2 (64-bit)</code>, and <code>/tools/Xilinx</code> takes about 58 GB. At the end the <em>AMD Information Center</em> window may announce a newer release: close it, we stay on 2025.2. You can then delete the installer.</p>
+</div>
+<div class="step" data-step="tools3">
+  <div class="step-head"><h3><span class="num">E3</span>Install the JTAG cable drivers</h3><span class="badge ready">ready</span></div>
+  <p>On Linux the installer does not install the cable drivers. They are udev rules that let Vivado reach the ZedBoard's JTAG cable (Digilent / FTDI) without <code>sudo</code>. Run the script shipped with Vivado:</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>DRIVERS=$(find /tools/Xilinx/2025.2 -name install_drivers -type f | head -n 1)
+echo "$DRIVERS"
+cd "$(dirname "$DRIVERS")" &amp;&amp; sudo ./install_drivers
+sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger
+ls /etc/udev/rules.d/ | grep 52-xilinx</pre></div>
+  <p>Expected:</p>
+  <div class="code"><pre>/tools/Xilinx/2025.2/data/xicom/cable_drivers/lin64/install_script/install_drivers/install_drivers
+…
+INFO: Driver installation successful.
+CRITICAL WARNING: Cable(s) on the system must be unplugged then plugged back …
+52-xilinx-digilent-usb.rules
+52-xilinx-ftdi-usb.rules
+52-xilinx-pcusb.rules</pre></div>
+  <p>The <code>CRITICAL WARNING</code> is normal: it only means a cable already plugged in must be replugged. The cable itself is tested once the board is connected, in H3.</p>
+</div>
+<div class="step" data-step="tools5">
+  <div class="step-head"><h3><span class="num">E4</span>Snapshot <code>02-tools</code></h3><span class="badge ready">ready</span></div>
+  <span class="where vmw">VMware</span>
+  <p>Shut down the VM, then <em>VM</em> → <em>Snapshot</em> → <em>Take Snapshot</em>, name <code>02-tools</code>. This is the state to come back to if a build breaks the system.</p>
+</div>
+
+<!-- ============================ PART F ============================ -->
+<h2 id="part-f"><span class="part">F</span>Get the external sources</h2>
+<p class="part-intro">ADI HDL, Linux and U-Boot, pinned to versions that match the tools of part E.</p>
+
+<div class="step" data-step="ext1">
+  <div class="step-head"><h3><span class="num">F1</span>Fetch the external sources (ADI HDL, Linux, U-Boot)</h3><span class="badge draft">draft</span></div>
+  <p>Fetch each source at the exact commit validated on the board, into <code>~/synaktis/external</code> (ignored by git):</p>
+  <div class="tbl"><table>
+    <tr><th>Folder</th><th>Source</th><th>Version</th></tr>
+    <tr><td><code>adi-hdl</code></td><td>analogdevicesinc/hdl</td><td><code>hdl_2026_r1</code> (b62abef)</td></tr>
+    <tr><td><code>linux</code></td><td>analogdevicesinc/linux</td><td><code>2026_R1</code> (40201ab)</td></tr>
+    <tr><td><code>u-boot-xlnx</code></td><td>Xilinx/u-boot-xlnx</td><td><code>xilinx-v2026.1</code> (c4abf69)</td></tr>
+  </table></div>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <details class="fold">
+    <summary>Commands (click to show or hide)</summary>
+    <div class="code"><pre>mkdir -p ~/synaktis/external
+cd ~/synaktis/external
+
+git init -q adi-hdl
+git -C adi-hdl fetch --depth 1 https://github.com/analogdevicesinc/hdl.git b62abeff22d613d08e1aeb7f94850ab6a6576a74
+git -C adi-hdl checkout -q FETCH_HEAD
+
+git init -q linux
+git -C linux fetch --depth 1 https://github.com/analogdevicesinc/linux.git 40201abd70d8f7848547a09fc7e366fba064483c
+git -C linux checkout -q FETCH_HEAD
+
+git init -q u-boot-xlnx
+git -C u-boot-xlnx fetch --depth 1 https://github.com/Xilinx/u-boot-xlnx.git c4abf697920c6b4a2f3e24da5721fb27fa2e4ce6
+git -C u-boot-xlnx checkout -q FETCH_HEAD
+
+for d in adi-hdl linux u-boot-xlnx; do echo "$d $(git -C $d log -1 --format=%h)"; done</pre></div>
+  </details>
+  <p>Expected at the end:</p>
+  <div class="code"><pre>adi-hdl b62abef
+linux 40201ab
+u-boot-xlnx c4abf69</pre></div>
+</div>
+
+<!-- ============================ PART G ============================ -->
+<h2 id="part-g"><span class="part">G</span>Build</h2>
+<p class="part-intro">From sources to an SD card image.</p>
+
+<div class="step todo-step" data-step="build1">
+  <div class="step-head"><h3><span class="num">G1</span>Build the FPGA design (bitstream and XSA)</h3><span class="badge todo">to be written</span></div>
+</div>
+<div class="step todo-step" data-step="build2">
+  <div class="step-head"><h3><span class="num">G2</span>Build the boot files, kernel and root file system</h3><span class="badge todo">to be written</span></div>
+</div>
+<div class="step todo-step" data-step="build3">
+  <div class="step-head"><h3><span class="num">G3</span>Assemble the SD card image into <code>/mnt/share/out</code></h3><span class="badge todo">to be written</span></div>
+</div>
+
+<!-- ============================ PART H ============================ -->
+<h2 id="part-h"><span class="part">H</span>Bring up the board</h2>
+<p class="part-intro">SD card, cabling, first boot.</p>
+
+<div class="step todo-step" data-step="board1">
+  <div class="step-head"><h3><span class="num">H1</span>Write the SD card from the host PC</h3><span class="badge todo">to be written</span></div>
+</div>
+<div class="step todo-step" data-step="board2">
+  <div class="step-head"><h3><span class="num">H2</span>Cabling and jumpers (ZedBoard + FMCOMMS3)</h3><span class="badge todo">to be written</span></div>
+</div>
+<div class="step todo-step" data-step="board3">
+  <div class="step-head"><h3><span class="num">H3</span>Connect the USB devices to the VM (JTAG, UART)</h3><span class="badge todo">to be written</span></div>
+</div>
+<div class="step todo-step" data-step="board4">
+  <div class="step-head"><h3><span class="num">H4</span>First boot and health check</h3><span class="badge todo">to be written</span></div>
+</div>
+
+<!-- ============================ PART I ============================ -->
+<h2 id="part-i"><span class="part">I</span>Use</h2>
+<p class="part-intro">Running a node and the PC tools.</p>
+
+<div class="step todo-step" data-step="use1">
+  <div class="step-head"><h3><span class="num">I1</span>Control the node with <code>synaktis-ctl</code></h3><span class="badge todo">to be written</span></div>
+</div>
+<div class="step todo-step" data-step="use2">
+  <div class="step-head"><h3><span class="num">I2</span>Capture and analyse IQ data on the PC</h3><span class="badge todo">to be written</span></div>
+</div>
+
+<!-- ============================ TROUBLESHOOTING ============================ -->
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="tbl"><table>
+  <tr><th>Symptom</th><th>Cause and fix</th></tr>
+  <tr><td>Everything in the VM is slow, Vivado synthesis takes ages</td><td>Windows host: the Windows hypervisor is running, see <a href="#step-a2">A1a.2</a>. Linux host: see <a href="#step-lin2">A2.2</a>.</td></tr>
+  <tr><td>The VM often hangs at boot on a black screen, right after <code>/dev/nvme0n1p3: clean, …</code></td><td>The graphical login (GDM) fails to start. VM off: <em>Settings</em> → <em>Display</em> → untick <em>Accelerate 3D graphics</em> (<a href="#step-b1">B1</a>). To check the VM is alive meanwhile: hold <kbd>Ctrl</kbd>+<kbd>Alt</kbd>, press and release <kbd>Space</kbd>, then press <kbd>F3</kbd> for a text console. If the hang persists, set <code>WaylandEnable=false</code> in <code>/etc/gdm3/custom.conf</code> and reboot.</td></tr>
+  <tr><td><code>/mnt/share</code> is empty</td><td>Shared folders are disabled in the VM settings (<a href="#step-b1">B1</a>), or open-vm-tools is missing (<a href="#step-c2">C2</a>). Then run <code>sudo mount /mnt/share</code>.</td></tr>
+  <tr><td>Build fails with odd file or link errors</td><td>The build runs on the shared folder. Work in <code>~/synaktis</code> only.</td></tr>
+</table></div>
+
+<footer>
+  SYNAKTIS setup guide · draft 0.1 · 2026-11-29 · steps marked <em>to be written</em> will be filled in as the setup is validated.
+</footer>
+</main>
+</div>
+
+<script>
+(function () {
+  var KEY = 'synaktis-guide-done';
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  var done = {};
+  try { done = JSON.parse(store.get(KEY) || '{}') || {}; } catch (e) { done = {}; }
+
+  // Theme toggle: auto -> light -> dark
+  var themes = ['auto', 'light', 'dark'];
+  var themeBtn = document.getElementById('theme-btn');
+  function applyTheme(t) {
+    if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', t);
+    themeBtn.textContent = 'Theme: ' + t;
+  }
+  var theme = store.get('synaktis-guide-theme') || 'auto';
+  applyTheme(theme);
+  themeBtn.addEventListener('click', function () {
+    theme = themes[(themes.indexOf(theme) + 1) % themes.length];
+    store.set('synaktis-guide-theme', theme);
+    applyTheme(theme);
+  });
+
+  // Show / hide the table of contents
+  // Wide screens: sidebar shown or hidden (remembered). Narrow screens: drawer.
+  var tocShow = document.getElementById('toc-show');
+  var narrow = window.matchMedia('(max-width: 860px)');
+  function setToc(visible, save) {
+    if (narrow.matches) {
+      document.body.classList.toggle('toc-open', visible);
+      return;
+    }
+    document.body.classList.toggle('toc-hidden', !visible);
+    tocShow.hidden = visible;
+    if (save) store.set('synaktis-guide-toc', visible ? 'shown' : 'hidden');
+  }
+  function applyTocMode() {
+    document.body.classList.remove('toc-open');
+    if (narrow.matches) {
+      document.body.classList.remove('toc-hidden');
+      tocShow.hidden = false;
+    } else {
+      setToc(store.get('synaktis-guide-toc') !== 'hidden', false);
+    }
+  }
+  applyTocMode();
+  if (narrow.addEventListener) narrow.addEventListener('change', applyTocMode);
+  document.getElementById('toc-hide').addEventListener('click', function () { setToc(false, true); });
+  tocShow.addEventListener('click', function () { setToc(true, true); });
+  document.getElementById('toc').addEventListener('click', function (e) {
+    if (narrow.matches && e.target.closest('a')) document.body.classList.remove('toc-open');
+  });
+
+  // Steps: ids, "Done" checkboxes, table of contents
+  var steps = Array.prototype.slice.call(document.querySelectorAll('.step[data-step]'));
+  var tocList = document.getElementById('toc-list');
+  var tocLinks = {};
+
+  var TOC_FOLD_KEY = 'synaktis-guide-toc-folded';
+  var tocFolded = {};
+  try { tocFolded = JSON.parse(store.get(TOC_FOLD_KEY) || '{}') || {}; } catch (e) { tocFolded = {}; }
+  var tocFolds = [];
+  document.getElementById('toc-expand-all').addEventListener('click', function () {
+    tocFolds.forEach(function (f) { f(false, true); });
+  });
+  document.getElementById('toc-collapse-all').addEventListener('click', function () {
+    tocFolds.forEach(function (f) { f(true, true); });
+  });
+
+  document.querySelectorAll('main h2').forEach(function (h2) {
+    var li = document.createElement('li');
+    var row = document.createElement('div');
+    row.className = 'toc-row';
+    var a = document.createElement('a');
+    a.href = '#' + h2.id;
+    a.textContent = /^part-/.test(h2.id) ? h2.textContent.replace(/^([A-Z])/, '$1 · ') : h2.textContent;
+    li.appendChild(row);
+    tocList.appendChild(li);
+    if (/^part-/.test(h2.id)) {
+      var sub = document.createElement('ol');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toc-chev';
+      btn.textContent = '▾';
+      btn.setAttribute('aria-label', 'Fold ' + a.textContent);
+      var setFold = function (folded, save) {
+        sub.hidden = folded;
+        btn.classList.toggle('folded', folded);
+        btn.setAttribute('aria-expanded', folded ? 'false' : 'true');
+        if (folded) tocFolded[h2.id] = true; else delete tocFolded[h2.id];
+        if (save) store.set(TOC_FOLD_KEY, JSON.stringify(tocFolded));
+      };
+      btn.addEventListener('click', function () { setFold(!sub.hidden, true); });
+      setFold(!!tocFolded[h2.id], false);
+      tocFolds.push(setFold);
+      row.appendChild(btn);
+      row.appendChild(a);
+      li.appendChild(sub);
+      h2._sub = sub;
+    } else {
+      var spacer = document.createElement('span');
+      spacer.className = 'toc-chev-space';
+      row.appendChild(spacer);
+      row.appendChild(a);
+    }
+  });
+
+  steps.forEach(function (step) {
+    var id = step.dataset.step;
+    step.id = 'step-' + id;
+    var head = step.querySelector('.step-head');
+    var label = document.createElement('label');
+    label.className = 'check';
+    var box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = !!done[id];
+    label.appendChild(box);
+    label.appendChild(document.createTextNode('Done'));
+    head.appendChild(label);
+
+    box.addEventListener('change', function () {
+      if (box.checked) done[id] = true; else delete done[id];
+      store.set(KEY, JSON.stringify(done));
+      refresh();
+    });
+  });
+
+  // Table of contents entries for sub-sections and steps, in page order
+  document.querySelectorAll('main .subsec, main .step[data-step]').forEach(function (node) {
+    var el = node.previousElementSibling;
+    while (el && !(el.tagName === 'H2' && el._sub)) el = el.previousElementSibling;
+    if (!el) return;
+    var li = document.createElement('li');
+    var a = document.createElement('a');
+    a.href = '#' + node.id;
+    if (node.classList.contains('subsec')) {
+      li.className = 'toc-sub toc-sub-' + node.tagName.toLowerCase();
+      li.dataset.level = node.tagName === 'H4' ? 4 : 3;
+      li.dataset.key = 'sub:' + node.id;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toc-chev';
+      btn.textContent = '▾';
+      btn.setAttribute('aria-label', 'Fold ' + node.textContent);
+      li.appendChild(btn);
+      btn.addEventListener('click', function () { setSubFold(li, !tocFolded[li.dataset.key], true); });
+      tocFolds.push(function (folded, save) { setSubFold(li, folded, save); });
+      a.textContent = node.textContent;
+    } else {
+      var h3 = node.querySelector('.step-head h3');
+      var num = h3.querySelector('.num').textContent;
+      a.innerHTML = '<span class="tick"></span><span></span>';
+      a.lastChild.textContent = num + ' ' + h3.textContent.slice(num.length);
+      tocLinks[node.dataset.step] = a.firstChild;
+    }
+    li.appendChild(a);
+    el._sub.appendChild(li);
+  });
+
+  // A folded sub-section hides the entries below it, down to the next sub-section of the same level
+  function setSubFold(li, folded, save) {
+    if (folded) tocFolded[li.dataset.key] = true; else delete tocFolded[li.dataset.key];
+    if (save) store.set(TOC_FOLD_KEY, JSON.stringify(tocFolded));
+    updateSubFolds(li.parentNode);
+  }
+  function updateSubFolds(ol) {
+    var hideBelow = 0;
+    Array.prototype.forEach.call(ol.children, function (li) {
+      var level = Number(li.dataset.level || 99);
+      if (hideBelow && level <= hideBelow) hideBelow = 0;
+      li.hidden = hideBelow > 0;
+      if (li.dataset.key) {
+        var folded = !!tocFolded[li.dataset.key];
+        li.querySelector('.toc-chev').classList.toggle('folded', folded);
+        if (folded && !li.hidden) hideBelow = level;
+      }
+    });
+  }
+  document.querySelectorAll('#toc-list ol').forEach(updateSubFolds);
+
+  // Collapsible parts: wrap everything between a part heading and the next h2
+  var FOLD_KEY = 'synaktis-guide-collapsed';
+  var collapsed = {};
+  try { collapsed = JSON.parse(store.get(FOLD_KEY) || '{}') || {}; } catch (e) { collapsed = {}; }
+  var parts = [];
+
+  // Wrap the siblings following `head` until `isEnd(el)` into a foldable body
+  function makeFoldable(head, isEnd) {
+    var body = document.createElement('div');
+    body.className = 'part-body';
+    body.id = head.id + '-body';
+    var el = head.nextElementSibling;
+    while (el && !isEnd(el)) {
+      var next = el.nextElementSibling;
+      body.appendChild(el);
+      el = next;
+    }
+    head.parentNode.insertBefore(body, head.nextSibling);
+
+    var count = document.createElement('span');
+    count.className = 'part-count';
+    var chev = document.createElement('span');
+    chev.className = 'chev';
+    chev.textContent = '▾';
+    head.appendChild(count);
+    head.appendChild(chev);
+    head.classList.add('part-toggle');
+    head.tabIndex = 0;
+    head.setAttribute('role', 'button');
+    head.setAttribute('aria-controls', body.id);
+
+    var part = { id: head.id, h2: head, body: body, count: count,
+                 steps: Array.prototype.slice.call(body.querySelectorAll('.step[data-step]')) };
+    parts.push(part);
+    setOpen(part, !collapsed[head.id], false);
+
+    head.addEventListener('click', function () { setOpen(part, body.hidden, true); });
+    head.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(part, body.hidden, true); }
+    });
+  }
+
+  document.querySelectorAll('main h2#overview, main h2[id^="part-"]').forEach(function (h2) {
+    makeFoldable(h2, function (el) { return el.tagName === 'H2' || el.tagName === 'FOOTER'; });
+  });
+  // Sub-sections inside parts: h4 first (ends at the next sub-section), then h3
+  document.querySelectorAll('main h4.subsec').forEach(function (h4) {
+    makeFoldable(h4, function (el) { return el.classList.contains('subsec'); });
+  });
+  document.querySelectorAll('main h3.subsec').forEach(function (h3) {
+    makeFoldable(h3, function (el) { return el.tagName === 'H3' && el.classList.contains('subsec'); });
+  });
+
+  function setOpen(part, open, save) {
+    part.body.hidden = !open;
+    part.h2.classList.toggle('collapsed', !open);
+    part.h2.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) delete collapsed[part.id]; else collapsed[part.id] = true;
+    if (save) store.set(FOLD_KEY, JSON.stringify(collapsed));
+  }
+
+  document.getElementById('expand-all').addEventListener('click', function () {
+    parts.forEach(function (p) { setOpen(p, true, true); });
+  });
+  document.getElementById('collapse-all').addEventListener('click', function () {
+    parts.forEach(function (p) { setOpen(p, false, true); });
+  });
+
+  // Following a link to a step inside a collapsed part opens that part
+  function openFor(target) {
+    if (!target) return false;
+    var opened = false;
+    parts.forEach(function (p) {
+      if (p.body.contains(target) && p.body.hidden) { setOpen(p, true, true); opened = true; }
+    });
+    return opened;
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (a) openFor(document.getElementById(a.getAttribute('href').slice(1)));
+  });
+  var initial = location.hash && document.getElementById(location.hash.slice(1));
+  if (openFor(initial)) initial.scrollIntoView();
+
+  function refresh() {
+    var n = 0;
+    steps.forEach(function (step) {
+      var id = step.dataset.step;
+      var on = !!done[id];
+      if (on) n++;
+      step.classList.toggle('done', on);
+      if (tocLinks[id]) tocLinks[id].textContent = on ? '✓' : '';
+    });
+    parts.forEach(function (p) {
+      var k = p.steps.filter(function (s) { return done[s.dataset.step]; }).length;
+      p.count.textContent = p.steps.length ? k + '/' + p.steps.length : '';
+    });
+    document.getElementById('progress-text').textContent = n + ' of ' + steps.length + ' steps done';
+    document.getElementById('progress-bar').style.width = (steps.length ? 100 * n / steps.length : 0) + '%';
+  }
+  refresh();
+
+  // Copy buttons on code blocks
+  document.querySelectorAll('.code').forEach(function (block) {
+    var pre = block.querySelector('pre');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Copy';
+    btn.addEventListener('click', function () {
+      var text = pre.innerText;
+      function ok() { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1200); }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); ok(); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, fallback);
+      else fallback();
+    });
+    block.appendChild(btn);
+  });
+})();
+</script>
+</body>
+</html>
