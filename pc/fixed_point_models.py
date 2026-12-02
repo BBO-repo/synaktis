@@ -38,10 +38,14 @@ def quant_coef(c):
 
 
 def write_vectors(out, stim, expected):
+    """expected: one array (expected.txt) or a dict {file name: array} for blocks with several outputs."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     np.savetxt(out / "stim.txt", stim, fmt="%d")
-    np.savetxt(out / "expected.txt", expected, fmt="%d")
+    if not isinstance(expected, dict):
+        expected = {"expected.txt": expected}
+    for name, values in expected.items():
+        np.savetxt(out / name, values, fmt="%d")
 
 
 def check():
@@ -145,6 +149,68 @@ def vectors_fir_equalizer(rng, n):
     return np.array(stim, dtype=np.int64), np.array(out, dtype=np.int64)
 
 
+def half_band_coefs():
+    """11-tap half-band filter, a single row: COEFS(0, k) of half_band_coef_pkg."""
+    from scipy.signal import firwin
+    h = firwin(11, 0.5, window=("kaiser", 8.0))
+    h[1::2] = 0.0
+    h[5] = 0.5
+    return quant_coef(h[None, :])
+
+
+class HalfBandStage:
+    """One half-band stage on one component: one output for every second input."""
+
+    def __init__(self, h):
+        self.h, self.dl, self.half = [int(v) for v in h], [0] * 11, 0
+
+    def push(self, x):
+        self.dl = [x] + self.dl[:10]
+        self.half ^= 1
+        if self.half == 0:
+            return int(round_sat(sum(c * v for c, v in zip(self.h, self.dl)), COEF_FRAC))
+        return None
+
+
+def vectors_decimator(rng, n, nr=4):
+    """stim: rst d0..d3; expected0: y0 for every sample; expected1 / expected2: each new x2 / x4 output."""
+    h = half_band_coefs()[0]
+    m = n // 3
+    stim = []
+    rand = rng.integers(-32768, 32768, size=(3 * m, nr), dtype=np.int64)
+    resets = (
+        [k == 0 for k in range(m)],                    # single reset, then free running
+        [k % 4 == 0 for k in range(m)],                # periodic reset every 4 samples, as in rx_bf
+        list(rng.random(m) < 0.02),                    # resets at random times
+    )
+    for b, rst in enumerate(resets):
+        for k in range(m):
+            stim.append((int(rst[k]),) + tuple(int(v) for v in rand[b * m + k]))
+    for k in range(200):                               # full-scale DC, then alternating extremes
+        stim.append((0,) + (32767,) * nr)
+    for k in range(200):
+        stim.append((0,) + ((32767,) * nr if k % 2 else (-32768,) * nr))
+    stages = [(HalfBandStage(h), HalfBandStage(h)) for _ in range(nr)]
+    y1s, y2s = [], []
+    for rst, *d in stim:
+        if rst:
+            for e1, e2 in stages:
+                e1.half = e2.half = 0
+        r1, r2 = [], []
+        for (e1, e2), x in zip(stages, d):
+            y1 = e1.push(x)
+            y2 = e2.push(y1) if y1 is not None else None
+            r1.append(y1)
+            r2.append(y2)
+        if r1[0] is not None:
+            y1s.append(r1)
+        if r2[0] is not None:
+            y2s.append(r2)
+    stim = np.array(stim, dtype=np.int64)
+    return stim, {"expected0.txt": stim[:, 1:], "expected1.txt": np.array(y1s, dtype=np.int64),
+                  "expected2.txt": np.array(y2s, dtype=np.int64)}
+
+
 SINE_TABLE = np.round(32767 * np.sin(2 * np.pi * np.arange(4096) / 4096)).astype(np.int64)
 MASK_32 = (1 << 32) - 1
 MAX_32 = (1 << 31) - 1
@@ -227,6 +293,7 @@ BLOCKS["waveform_table"] = vectors_waveform_table
 BLOCKS["additive_pilot"] = vectors_additive_pilot
 BLOCKS["polyphase_delay"] = vectors_polyphase_delay
 BLOCKS["fir_equalizer"] = vectors_fir_equalizer
+BLOCKS["decimator"] = vectors_decimator
 
 
 def main():
