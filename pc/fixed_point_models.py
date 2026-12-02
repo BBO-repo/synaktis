@@ -98,9 +98,33 @@ def vectors_nco(rng, n):
     return np.array(stim, dtype=np.int64), np.array(out, dtype=np.int64)
 
 
+def vectors_chirp(rng, n):
+    """stim: start phase_init freq_init slope; expected: cos sin."""
+    stim = []
+    for slope in (0, 1 << 12, -(1 << 12), 1 << 16):
+        stim.append((1, 0, -(1 << 28), slope))
+        stim += [(0, 0, 0, slope)] * 4000
+    stim.append((1, 1 << 30, 1 << 24, -(1 << 10)))
+    stim += [(0, 0, 0, -(1 << 10))] * 4000
+    for p, f, a in rng.integers(-MAX_32, MAX_32, size=(n // 200, 3)):
+        stim.append((1, int(p), int(f), int(a) >> 8))
+        stim += [(0, 0, 0, int(a) >> 8)] * 199
+    phase = freq = 0
+    out = []
+    for start, p0, f0, slope in stim:
+        if start:
+            phase, freq = p0 & MASK_32, f0 & MASK_32
+        adr = phase >> 20
+        out.append((SINE_TABLE[(adr + 1024) & 4095], SINE_TABLE[adr]))
+        phase = (phase + freq) & MASK_32
+        freq = (freq + slope) & MASK_32
+    return np.array(stim, dtype=np.int64), np.array(out, dtype=np.int64)
+
+
 # Each block added here: BLOCKS["name"] = function(rng, n) -> (stim, expected)
 BLOCKS = {"complex_mult": vectors_complex_mult}
 BLOCKS["nco"] = vectors_nco
+BLOCKS["chirp"] = vectors_chirp
 
 
 def main():

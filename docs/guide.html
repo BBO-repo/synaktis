@@ -681,7 +681,8 @@ u-boot-xlnx c4abf69</pre></div>
     <tr><td><code>hdl/half_band_coef_pkg.vhd</code></td><td>Coefficients of the 11-tap half-band filter</td><td>Compile only: checked by the half-band filter testbench</td><td>No <code>ERROR</code></td></tr>
     <tr><td><code>hdl/polyphase_coef_pkg.vhd</code></td><td>Coefficients of the polyphase fractional-delay filter (64 phases × 16 taps)</td><td>Compile only: checked by the polyphase delay testbench</td><td>No <code>ERROR</code></td></tr>
     <tr><td><code>hdl/complex_mult.vhd</code><br><code>hdl/tb_complex_mult.vhd</code></td><td>Complex multiplier a × w (Q1.15 weights)</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=complex_mult n=100625 err_max=0 latency=10</code></td></tr>
-    <tr><td><code>hdl/nco.vhd</code><br><code>hdl/tb_nco.vhd</code></td><td>NCO: 32-bit phase accumulator, cosine and sine from the sine table</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=nco n=102107</code></td></tr>
+    <tr><td><code>hdl/nco.vhd</code><br><code>hdl/tb_nco.vhd</code></td><td>NCO: 32-bit phase accumulator, cosine and sine from the sine table</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=nco n=102107 err_max=0 latency=4</code></td></tr>
+    <tr><td><code>hdl/chirp.vhd</code><br><code>hdl/tb_chirp.vhd</code></td><td>Chirp generator: quadratic phase, the frequency changes by a constant slope</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=chirp n=120005</code></td></tr>
   </table></div>
   <p>Blocks with a testbench need input vectors and expected outputs, produced by the Python model <code>pc/fixed_point_models.py</code> into <code>build/sim</code> before the simulation.</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
@@ -713,7 +714,15 @@ mkdir -p build/sim
   &amp;&amp; xvhdl --2008 ../../hdl/nco.vhd ../../hdl/tb_nco.vhd \
   &amp;&amp; xelab work.tb_nco -s tb_nco \
   &amp;&amp; xsim tb_nco -R)
-# Expected: Note: RESULT: PASS block=nco n=102107 err_max=… latency=…</pre></div>
+# Expected: Note: RESULT: PASS block=nco n=102107 err_max=0 latency=4
+
+# Chirp: generate chirp settings and expected cosine/sine in Python, then run the VHDL testbench against them
+(.venv/bin/python pc/fixed_point_models.py chirp -o build/sim \
+  &amp;&amp; cd build/sim \
+  &amp;&amp; xvhdl --2008 ../../hdl/chirp.vhd ../../hdl/tb_chirp.vhd \
+  &amp;&amp; xelab work.tb_chirp -s tb_chirp \
+  &amp;&amp; xsim tb_chirp -R)
+# Expected: Note: RESULT: PASS block=chirp n=120005 err_max=… latency=…</pre></div>
   </details>
 </div>
 <div class="step todo-step" data-step="build1">
