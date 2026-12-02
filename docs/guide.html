@@ -135,6 +135,8 @@ label.check input { accent-color: var(--accent); width: 16px; height: 16px; }
 .where.vmw { color: var(--panel); background: var(--todo); }
 
 .code { position: relative; margin: 8px 0 12px; }
+mark { background: var(--draft-bg); color: var(--draft); border-radius: 3px; padding: 0 3px; }
+.code pre mark { font-weight: 600; }
 .code pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 0; overflow-x: auto; line-height: 1.45; }
 .code button { position: absolute; top: 6px; right: 6px; font: 12px system-ui, sans-serif; background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 2px 8px; cursor: pointer; }
 .code button:hover { color: var(--accent); border-color: var(--accent); }
@@ -546,6 +548,9 @@ sudo apt-get install -y \
   gcc-arm-linux-gnueabihf u-boot-tools device-tree-compiler \
   python3 python3-pip curl wget unzip xz-utils cpio rsync
 
+# Python models used to generate the testbench vectors
+sudo apt-get install -y python3-numpy python3-scipy
+
 # Build: Debian root file system and SD card image
 sudo apt-get install -y \
   debootstrap qemu-user-static binfmt-support \
@@ -668,7 +673,9 @@ u-boot-xlnx c4abf69</pre></div>
     <tr><td><code>hdl/sine_table_pkg.vhd</code></td><td>4096-point sine table shared by the NCO and the chirp generator</td><td>Compile only: checked by the NCO and chirp testbenches</td><td>No <code>ERROR</code></td></tr>
     <tr><td><code>hdl/half_band_coef_pkg.vhd</code></td><td>Coefficients of the 11-tap half-band filter</td><td>Compile only: checked by the half-band filter testbench</td><td>No <code>ERROR</code></td></tr>
     <tr><td><code>hdl/polyphase_coef_pkg.vhd</code></td><td>Coefficients of the polyphase fractional-delay filter (64 phases × 16 taps)</td><td>Compile only: checked by the polyphase delay testbench</td><td>No <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/complex_mult.vhd</code><br><code>hdl/tb_complex_mult.vhd</code></td><td>Complex multiplier a × w (Q1.15 weights)</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=complex_mult</code>, <code>err_max</code> ≤ 1</td></tr>
   </table></div>
+  <p>Blocks with a testbench need input vectors and expected outputs, produced by the Python model <code>pc/fixed_point_models.py</code> into <code>build/sim</code>: that step is <mark>highlighted</mark> in the commands.</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
     <summary>Commands (click to show or hide)</summary>
@@ -681,7 +688,13 @@ mkdir -p build/sim
 (cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/fixed_point_pkg.vhd)
 (cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/sine_table_pkg.vhd)
 (cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/half_band_coef_pkg.vhd)
-(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/polyphase_coef_pkg.vhd)</pre></div>
+(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/polyphase_coef_pkg.vhd)
+
+# Block complex_mult: generate the vectors, then compile, elaborate and run the testbench
+<mark>python3 pc/fixed_point_models.py complex_mult -o build/sim</mark>
+(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/complex_mult.vhd ../../hdl/tb_complex_mult.vhd \
+  &amp;&amp; xelab work.tb_complex_mult -s tb_complex_mult \
+  &amp;&amp; xsim tb_complex_mult -R)</pre></div>
   </details>
 </div>
 <div class="step todo-step" data-step="build1">
