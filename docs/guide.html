@@ -667,6 +667,7 @@ u-boot-xlnx c4abf69</pre></div>
     <tr><td><code>hdl/fixed_point_pkg.vhd</code></td><td>Arithmetic conventions: widths, rounding, saturation</td><td>Compile only: a package has nothing to simulate on its own, its functions are checked by the testbenches of the blocks that use it</td><td>No <code>ERROR</code></td></tr>
     <tr><td><code>hdl/sine_table_pkg.vhd</code></td><td>4096-point sine table shared by the NCO and the chirp generator</td><td>Compile only: checked by the NCO and chirp testbenches</td><td>No <code>ERROR</code></td></tr>
     <tr><td><code>hdl/half_band_coef_pkg.vhd</code></td><td>Coefficients of the 11-tap half-band filter</td><td>Compile only: checked by the half-band filter testbench</td><td>No <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/polyphase_coef_pkg.vhd</code></td><td>Coefficients of the polyphase fractional-delay filter (64 phases × 16 taps)</td><td>Compile only: checked by the polyphase delay testbench</td><td>No <code>ERROR</code></td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
@@ -679,7 +680,8 @@ mkdir -p build/sim
 # Package: compile only, its functions are checked by the testbenches of the blocks that use it
 (cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/fixed_point_pkg.vhd)
 (cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/sine_table_pkg.vhd)
-(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/half_band_coef_pkg.vhd)</pre></div>
+(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/half_band_coef_pkg.vhd)
+(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/polyphase_coef_pkg.vhd)</pre></div>
   </details>
 </div>
 <div class="step todo-step" data-step="build1">
