@@ -75,6 +75,54 @@ def vectors_complex_mult(rng, n):
     return stim, np.stack(complex_mult(*stim.T), axis=1)
 
 
+BETA = 8.0  # Kaiser window parameter of the fractional-delay prototype
+NUM_TAPS = 16
+NUM_PHASES = 64
+
+
+def proto_kaiser(mu, n=NUM_TAPS, beta=BETA):
+    """Windowed sinc, unit DC gain, delay n/2 - 1 + mu."""
+    c = n / 2 - 1 + mu
+    k = np.arange(n)
+    h = np.sinc(k - c) * np.i0(beta * np.sqrt(np.maximum(0, 1 - ((k - c) / (n / 2)) ** 2))) / np.i0(beta)
+    return h / h.sum()
+
+
+def polyphase_coefs():
+    """Coefficients of polyphase_coef_pkg: one row of NUM_TAPS per phase."""
+    return quant_coef(np.array([proto_kaiser(k / NUM_PHASES) for k in range(NUM_PHASES)]))
+
+
+def samples(rng, n):
+    return rng.integers(-32768, 32768, size=n, dtype=np.int64)
+
+
+def windows(x, n):
+    """For each sample: x[t], x[t-1], ..., x[t-n+1], zeros at the start."""
+    full = np.concatenate([np.zeros(n - 1, dtype=np.int64), x])
+    return np.lib.stride_tricks.sliding_window_view(full, n)[:, ::-1]
+
+
+def delay_stim(rng, n, phases):
+    """Impulses, DC and noise; the command column is taken from phases."""
+    impulses = []
+    for k in range(phases.size):
+        c = np.zeros(32, dtype=np.int64)
+        c[0] = 32767
+        impulses.append(np.column_stack([np.full(32, phases[k]), c, -c]))
+    dc = np.column_stack([np.full(200, phases[phases.size // 2]), np.full(200, 32767), np.full(200, -32768)])
+    rand = np.column_stack([rng.choice(phases, size=n), samples(rng, n), samples(rng, n)])
+    return np.vstack(impulses + [dc, rand])
+
+
+def vectors_polyphase_delay(rng, n):
+    """stim: phase_sel d_i d_q; expected: y_i y_q."""
+    c = polyphase_coefs()
+    stim = delay_stim(rng, n, np.arange(NUM_PHASES))
+    out = [round_sat((c[stim[:, 0]] * windows(stim[:, v], NUM_TAPS)).sum(axis=1), COEF_FRAC) for v in (1, 2)]
+    return stim, np.stack(out, axis=1)
+
+
 SINE_TABLE = np.round(32767 * np.sin(2 * np.pi * np.arange(4096) / 4096)).astype(np.int64)
 MASK_32 = (1 << 32) - 1
 MAX_32 = (1 << 31) - 1
@@ -155,6 +203,7 @@ BLOCKS["nco"] = vectors_nco
 BLOCKS["chirp"] = vectors_chirp
 BLOCKS["waveform_table"] = vectors_waveform_table
 BLOCKS["additive_pilot"] = vectors_additive_pilot
+BLOCKS["polyphase_delay"] = vectors_polyphase_delay
 
 
 def main():
