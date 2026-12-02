@@ -621,7 +621,7 @@ CRITICAL WARNING: Cable(s) on the system must be unplugged then plugged back …
 <p class="part-intro">ADI HDL, Linux and U-Boot, pinned to versions that match the tools of part E.</p>
 
 <div class="step" data-step="ext1">
-  <div class="step-head"><h3><span class="num">F1</span>Fetch the external sources (ADI HDL, Linux, U-Boot)</h3><span class="badge draft">draft</span></div>
+  <div class="step-head"><h3><span class="num">F1</span>Fetch the external sources (ADI HDL, Linux, U-Boot)</h3><span class="badge ready">ready</span></div>
   <p>Fetch each source at the exact commit validated on the board, into <code>~/synaktis/external</code> (ignored by git):</p>
   <div class="tbl"><table>
     <tr><th>Folder</th><th>Source</th><th>Version</th></tr>
@@ -659,14 +659,31 @@ u-boot-xlnx c4abf69</pre></div>
 <h2 id="part-g"><span class="part">G</span>Build</h2>
 <p class="part-intro">From sources to an SD card image.</p>
 
+<div class="step" data-step="sim1">
+  <div class="step-head"><h3><span class="num">G1</span>Simulate the HDL sources</h3><span class="badge draft">draft</span></div>
+  <p>Check every HDL source with the Vivado simulator before building. Run the commands from the repository folder; outputs go to <code>build/sim</code> (ignored by git).</p>
+  <div class="tbl"><table>
+    <tr><th>File</th><th>Role</th><th>Test</th><th>Expected</th></tr>
+    <tr><td><code>hdl/fixed_point_pkg.vhd</code></td><td>Arithmetic conventions: widths, rounding, saturation</td><td>Compile</td><td>No <code>ERROR</code></td></tr>
+  </table></div>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <details class="fold">
+    <summary>Commands (click to show or hide)</summary>
+    <div class="code"><pre>source /tools/Xilinx/2025.2/Vivado/settings64.sh
+mkdir -p build/sim
+
+# Run the simulation inside build/sim and come back to the repository folder automatically
+(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/fixed_point_pkg.vhd)</pre></div>
+  </details>
+</div>
 <div class="step todo-step" data-step="build1">
-  <div class="step-head"><h3><span class="num">G1</span>Build the FPGA design (bitstream and XSA)</h3><span class="badge todo">to be written</span></div>
+  <div class="step-head"><h3><span class="num">G2</span>Build the FPGA design (bitstream and XSA)</h3><span class="badge todo">to be written</span></div>
 </div>
 <div class="step todo-step" data-step="build2">
-  <div class="step-head"><h3><span class="num">G2</span>Build the boot files, kernel and root file system</h3><span class="badge todo">to be written</span></div>
+  <div class="step-head"><h3><span class="num">G3</span>Build the boot files, kernel and root file system</h3><span class="badge todo">to be written</span></div>
 </div>
 <div class="step todo-step" data-step="build3">
-  <div class="step-head"><h3><span class="num">G3</span>Assemble the SD card image into <code>/mnt/share/out</code></h3><span class="badge todo">to be written</span></div>
+  <div class="step-head"><h3><span class="num">G4</span>Assemble the SD card image into <code>/mnt/share/out</code></h3><span class="badge todo">to be written</span></div>
 </div>
 
 <!-- ============================ PART H ============================ -->
