@@ -123,6 +123,28 @@ def vectors_polyphase_delay(rng, n):
     return stim, np.stack(out, axis=1)
 
 
+def vectors_fir_equalizer(rng, n):
+    """stim: c_we c_addr c_i c_q d_i d_q; expected: y_i y_q."""
+    stim = [(1, 0, 131071, 0, 0, 0)]
+    stim += [(1, k, 0, 0, 0, 0) for k in range(1, 8)]
+    stim += [(0, 0, 0, 0, int(a), int(b)) for a, b in rng.integers(-32768, 32768, size=(5000, 2))]
+    stim += [(1, k, -131072, -131072, -32768, -32768) for k in range(8)]
+    stim += [(0, 0, 0, 0, -32768, 32767)] * 50
+    for k, (a, b) in enumerate(rng.integers(-131072, 131072, size=(n // 10, 2))):
+        stim.append((1, k % 8, int(a), int(b), 0, 0))
+        stim += [(0, 0, 0, 0, int(u), int(v)) for u, v in rng.integers(-32768, 32768, size=(9, 2))]
+    ci, cq, xi, xq, out = [0] * 8, [0] * 8, [0] * 8, [0] * 8, []
+    for we, adr, a, b, di, dq in stim:
+        if we:
+            ci[adr], cq[adr] = a, b
+        xi = [di] + xi[:7]
+        xq = [dq] + xq[:7]
+        re = sum(xi[k] * ci[k] - xq[k] * cq[k] for k in range(8))
+        im = sum(xi[k] * cq[k] + xq[k] * ci[k] for k in range(8))
+        out.append((int(round_sat(re, COEF_FRAC)), int(round_sat(im, COEF_FRAC))))
+    return np.array(stim, dtype=np.int64), np.array(out, dtype=np.int64)
+
+
 SINE_TABLE = np.round(32767 * np.sin(2 * np.pi * np.arange(4096) / 4096)).astype(np.int64)
 MASK_32 = (1 << 32) - 1
 MAX_32 = (1 << 31) - 1
@@ -204,6 +226,7 @@ BLOCKS["chirp"] = vectors_chirp
 BLOCKS["waveform_table"] = vectors_waveform_table
 BLOCKS["additive_pilot"] = vectors_additive_pilot
 BLOCKS["polyphase_delay"] = vectors_polyphase_delay
+BLOCKS["fir_equalizer"] = vectors_fir_equalizer
 
 
 def main():

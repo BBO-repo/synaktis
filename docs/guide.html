@@ -691,6 +691,7 @@ u-boot-xlnx c4abf69</pre></div>
     <tr><td><code>hdl/additive_pilot.vhd</code><br><code>hdl/tb_additive_pilot.vhd</code></td><td>Additive pilot: adds a low-level pilot to the signal, weighted by a Q1.15 gain</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=additive_pilot n=100243 err_max=0 latency=6</code></td></tr>
     <tr><td><code>hdl/waveform_table.vhd</code><br><code>hdl/tb_waveform_table.vhd</code></td><td>Waveform table: 64 k-word I/Q BRAM, written then read for both channels at every sample</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=waveform_table n=100006 err_max=0 latency=8</code></td></tr>
     <tr><td><code>hdl/polyphase_delay.vhd</code><br><code>hdl/tb_polyphase_delay.vhd</code></td><td>Polyphase fractional delay: 64 phases of 16 coefficients, applied by the shared 16-tap FIR</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=polyphase_delay n=102248 err_max=0 latency=16</code></td></tr>
+    <tr><td><code>hdl/fir_equalizer.vhd</code><br><code>hdl/tb_fir_equalizer.vhd</code></td><td>FIR equalizer: complex FIR with 8 coefficients loaded through a port</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=fir_equalizer n=105066</code></td></tr>
   </table></div>
   <p>Blocks with a testbench need input vectors and expected outputs, produced by the Python model <code>pc/fixed_point_models.py</code> into <code>build/sim</code> before the simulation.</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
@@ -765,6 +766,14 @@ mkdir -p build/sim
   &amp;&amp; xelab work.tb_polyphase_delay -s tb_polyphase_delay \
   &amp;&amp; xsim tb_polyphase_delay -R)
 # Expected: Note: RESULT: PASS block=polyphase_delay n=102248 err_max=0 latency=16
+
+# FIR equalizer: generate coefficient loads and samples and the expected filtered samples in Python, then run the VHDL testbench against them
+(.venv/bin/python pc/fixed_point_models.py fir_equalizer -o build/sim \
+  &amp;&amp; cd build/sim \
+  &amp;&amp; xvhdl --2008 ../../hdl/fir_equalizer.vhd ../../hdl/tb_fir_equalizer.vhd \
+  &amp;&amp; xelab work.tb_fir_equalizer -s tb_fir_equalizer \
+  &amp;&amp; xsim tb_fir_equalizer -R)
+# Expected: Note: RESULT: PASS block=fir_equalizer n=105066 err_max=… latency=…
 </pre></div>
   </details>
 </div>
