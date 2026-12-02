@@ -685,13 +685,14 @@ u-boot-xlnx c4abf69</pre></div>
     <tr><td><code>hdl/polyphase_coef_pkg.vhd</code></td><td>Coefficients of the polyphase fractional-delay filter (64 phases × 16 taps)</td><td>Compile only: checked by the polyphase delay testbench</td><td>No <code>ERROR</code></td></tr>
     <tr><td><code>hdl/fir16_pkg.vhd</code></td><td>Types and accumulator width shared by the 16-tap FIR and the polyphase delay</td><td>Compile only: checked by the polyphase delay testbench</td><td>No <code>ERROR</code></td></tr>
     <tr><td><code>hdl/fir16_shared.vhd</code></td><td>Shared 16-tap FIR on I and Q (8 DSPs, 4 products each per sample)</td><td>Compile only: no testbench of its own, checked by the polyphase delay testbench</td><td>No <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/half_band.vhd</code></td><td>Half-band filter stage on one component: 11 coefficients, 1 output for 2 inputs</td><td>Compile only: no testbench of its own, checked through the RX decimator</td><td>No <code>ERROR</code></td></tr>
     <tr><td><code>hdl/complex_mult.vhd</code><br><code>hdl/tb_complex_mult.vhd</code></td><td>Complex multiplier a × w (Q1.15 weights)</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=complex_mult n=100625 err_max=0 latency=10</code></td></tr>
     <tr><td><code>hdl/nco.vhd</code><br><code>hdl/tb_nco.vhd</code></td><td>NCO: 32-bit phase accumulator, cosine and sine from the sine table</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=nco n=102107 err_max=0 latency=4</code></td></tr>
     <tr><td><code>hdl/chirp.vhd</code><br><code>hdl/tb_chirp.vhd</code></td><td>Chirp generator: quadratic phase, the frequency changes by a constant slope</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=chirp n=120005 err_max=0 latency=4</code></td></tr>
     <tr><td><code>hdl/additive_pilot.vhd</code><br><code>hdl/tb_additive_pilot.vhd</code></td><td>Additive pilot: adds a low-level pilot to the signal, weighted by a Q1.15 gain</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=additive_pilot n=100243 err_max=0 latency=6</code></td></tr>
     <tr><td><code>hdl/waveform_table.vhd</code><br><code>hdl/tb_waveform_table.vhd</code></td><td>Waveform table: 64 k-word I/Q BRAM, written then read for both channels at every sample</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=waveform_table n=100006 err_max=0 latency=8</code></td></tr>
     <tr><td><code>hdl/polyphase_delay.vhd</code><br><code>hdl/tb_polyphase_delay.vhd</code></td><td>Polyphase fractional delay: 64 phases of 16 coefficients, applied by the shared 16-tap FIR</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=polyphase_delay n=102248 err_max=0 latency=16</code></td></tr>
-    <tr><td><code>hdl/fir_equalizer.vhd</code><br><code>hdl/tb_fir_equalizer.vhd</code></td><td>FIR equalizer: complex FIR with 8 coefficients loaded through a port</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=fir_equalizer n=105066</code></td></tr>
+    <tr><td><code>hdl/fir_equalizer.vhd</code><br><code>hdl/tb_fir_equalizer.vhd</code></td><td>FIR equalizer: complex FIR with 8 coefficients loaded through a port</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=fir_equalizer n=105066 err_max=0 latency=16</code></td></tr>
   </table></div>
   <p>Blocks with a testbench need input vectors and expected outputs, produced by the Python model <code>pc/fixed_point_models.py</code> into <code>build/sim</code> before the simulation.</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
@@ -717,6 +718,8 @@ mkdir -p build/sim
 (cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/fir16_pkg.vhd)
 # Shared 16-tap FIR (block without a testbench of its own), checked by the polyphase delay testbench
 (cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/fir16_shared.vhd)
+# Half-band filter stage (block without a testbench of its own), checked through the RX decimator (to come)
+(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/half_band.vhd)
 
 # Complex multiplier: generate input and expected values in Python, then run the VHDL testbench against them
 (.venv/bin/python pc/fixed_point_models.py complex_mult -o build/sim \
@@ -773,7 +776,7 @@ mkdir -p build/sim
   &amp;&amp; xvhdl --2008 ../../hdl/fir_equalizer.vhd ../../hdl/tb_fir_equalizer.vhd \
   &amp;&amp; xelab work.tb_fir_equalizer -s tb_fir_equalizer \
   &amp;&amp; xsim tb_fir_equalizer -R)
-# Expected: Note: RESULT: PASS block=fir_equalizer n=105066 err_max=… latency=…
+# Expected: Note: RESULT: PASS block=fir_equalizer n=105066 err_max=0 latency=16
 </pre></div>
   </details>
 </div>
