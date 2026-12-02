@@ -121,6 +121,25 @@ def vectors_chirp(rng, n):
     return np.array(stim, dtype=np.int64), np.array(out, dtype=np.int64)
 
 
+def vectors_waveform_table(rng, n):
+    """stim: wr_en wr_addr wr_i wr_q rd_addr0 rd_addr1; expected: y0_i y0_q y1_i y1_q."""
+    stim = []
+    for adr, i, q in ((0, 1, -1), (65535, -32768, 32767), (1234, 32767, -32768)):
+        stim.append((1, adr, i, q, adr, adr))
+        stim.append((0, 0, 0, 0, adr, 0))
+    region = 4096
+    for _ in range(n):
+        wr = int(rng.random() < 0.5)
+        stim.append((wr, int(rng.integers(region)), int(rng.integers(-32768, 32768)),
+                     int(rng.integers(-32768, 32768)), int(rng.integers(region)), int(rng.integers(region))))
+    mem, out = {}, []
+    for we, adr, i, q, r0, r1 in stim:
+        if we:
+            mem[adr] = (i, q)
+        out.append(mem.get(r0, (0, 0)) + mem.get(r1, (0, 0)))
+    return np.array(stim, dtype=np.int64), np.array(out, dtype=np.int64)
+
+
 def vectors_additive_pilot(rng, n):
     """stim: d_i d_q p_i p_q gain; expected: y_i y_q."""
     corners = np.array([-32768, 0, 32767], dtype=np.int64)
@@ -134,6 +153,7 @@ def vectors_additive_pilot(rng, n):
 BLOCKS = {"complex_mult": vectors_complex_mult}
 BLOCKS["nco"] = vectors_nco
 BLOCKS["chirp"] = vectors_chirp
+BLOCKS["waveform_table"] = vectors_waveform_table
 BLOCKS["additive_pilot"] = vectors_additive_pilot
 
 
