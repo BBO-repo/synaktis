@@ -75,8 +75,32 @@ def vectors_complex_mult(rng, n):
     return stim, np.stack(complex_mult(*stim.T), axis=1)
 
 
+SINE_TABLE = np.round(32767 * np.sin(2 * np.pi * np.arange(4096) / 4096)).astype(np.int64)
+MASK_32 = (1 << 32) - 1
+MAX_32 = (1 << 31) - 1
+
+
+def vectors_nco(rng, n):
+    """stim: rst_phase phase_inc; expected: cos sin."""
+    stim = []
+    for inc in (0, 1, 1 << 20, 1 << 30, (1 << 31) - (1 << 20), -(1 << 24), MAX_32):
+        stim.append((1, inc))
+        stim += [(0, inc)] * 300
+    for inc, rst in zip(rng.integers(-MAX_32, MAX_32, size=n), rng.random(n) < 0.001):
+        stim.append((int(rst), int(inc)))
+    phase, out = 0, []
+    for rst, inc in stim:
+        if rst:
+            phase = 0
+        adr = phase >> 20
+        out.append((SINE_TABLE[(adr + 1024) & 4095], SINE_TABLE[adr]))
+        phase = (phase + inc) & MASK_32
+    return np.array(stim, dtype=np.int64), np.array(out, dtype=np.int64)
+
+
 # Each block added here: BLOCKS["name"] = function(rng, n) -> (stim, expected)
 BLOCKS = {"complex_mult": vectors_complex_mult}
+BLOCKS["nco"] = vectors_nco
 
 
 def main():
