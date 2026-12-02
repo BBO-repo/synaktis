@@ -135,8 +135,6 @@ label.check input { accent-color: var(--accent); width: 16px; height: 16px; }
 .where.vmw { color: var(--panel); background: var(--todo); }
 
 .code { position: relative; margin: 8px 0 12px; }
-mark { background: var(--draft-bg); color: var(--draft); border-radius: 3px; padding: 0 3px; }
-.code pre mark { font-weight: 600; }
 .code pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 0; overflow-x: auto; line-height: 1.45; }
 .code button { position: absolute; top: 6px; right: 6px; font: 12px system-ui, sans-serif; background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 2px 8px; cursor: pointer; }
 .code button:hover { color: var(--accent); border-color: var(--accent); }
@@ -548,9 +546,6 @@ sudo apt-get install -y \
   gcc-arm-linux-gnueabihf u-boot-tools device-tree-compiler \
   python3 python3-pip curl wget unzip xz-utils cpio rsync
 
-# Python models used to generate the testbench vectors
-sudo apt-get install -y python3-numpy python3-scipy
-
 # Build: Debian root file system and SD card image
 sudo apt-get install -y \
   debootstrap qemu-user-static binfmt-support \
@@ -615,8 +610,20 @@ CRITICAL WARNING: Cable(s) on the system must be unplugged then plugged back …
 52-xilinx-pcusb.rules</pre></div>
   <p>The <code>CRITICAL WARNING</code> is normal: it only means a cable already plugged in must be replugged. The cable itself is tested once the board is connected, in H3.</p>
 </div>
+<div class="step" data-step="tools4">
+  <div class="step-head"><h3><span class="num">E4</span>Python environment</h3><span class="badge draft">draft</span></div>
+  <p>The Python models run in a virtual environment <code>.venv</code> inside the repository, with a recent Python installed by <code>uv</code>. <code>uv</code>, its Python and its cache all stay in <code>build/uv</code> (ignored by git): nothing is installed in your home folder and the system Python is left untouched. From the repository folder:</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>export UV_INSTALL_DIR=$PWD/build/uv/bin UV_PYTHON_INSTALL_DIR=$PWD/build/uv/python UV_CACHE_DIR=$PWD/build/uv/cache
+curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh
+build/uv/bin/uv venv --python 3.15 .venv
+build/uv/bin/uv pip install --python .venv numpy scipy
+.venv/bin/python -c "import numpy, scipy, sys; print(sys.version.split()[0], numpy.__version__, scipy.__version__)"</pre></div>
+  <p>The last line prints the Python, numpy and scipy versions (Python 3.15.x). The <code>.venv</code> uses the Python of <code>build/uv</code>: if you delete <code>build/</code>, run this step again.</p>
+</div>
+
 <div class="step" data-step="tools5">
-  <div class="step-head"><h3><span class="num">E4</span>Snapshot <code>02-tools</code></h3><span class="badge ready">ready</span></div>
+  <div class="step-head"><h3><span class="num">E5</span>Snapshot <code>02-tools</code></h3><span class="badge ready">ready</span></div>
   <span class="where vmw">VMware</span>
   <p>Shut down the VM, then <em>VM</em> → <em>Snapshot</em> → <em>Take Snapshot</em>, name <code>02-tools</code>. This is the state to come back to if a build breaks the system.</p>
 </div>
@@ -673,9 +680,9 @@ u-boot-xlnx c4abf69</pre></div>
     <tr><td><code>hdl/sine_table_pkg.vhd</code></td><td>4096-point sine table shared by the NCO and the chirp generator</td><td>Compile only: checked by the NCO and chirp testbenches</td><td>No <code>ERROR</code></td></tr>
     <tr><td><code>hdl/half_band_coef_pkg.vhd</code></td><td>Coefficients of the 11-tap half-band filter</td><td>Compile only: checked by the half-band filter testbench</td><td>No <code>ERROR</code></td></tr>
     <tr><td><code>hdl/polyphase_coef_pkg.vhd</code></td><td>Coefficients of the polyphase fractional-delay filter (64 phases × 16 taps)</td><td>Compile only: checked by the polyphase delay testbench</td><td>No <code>ERROR</code></td></tr>
-    <tr><td><code>hdl/complex_mult.vhd</code><br><code>hdl/tb_complex_mult.vhd</code></td><td>Complex multiplier a × w (Q1.15 weights)</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=complex_mult</code>, <code>err_max</code> ≤ 1</td></tr>
+    <tr><td><code>hdl/complex_mult.vhd</code><br><code>hdl/tb_complex_mult.vhd</code></td><td>Complex multiplier a × w (Q1.15 weights)</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=complex_mult n=100625 err_max=0 latency=10</code></td></tr>
   </table></div>
-  <p>Blocks with a testbench need input vectors and expected outputs, produced by the Python model <code>pc/fixed_point_models.py</code> into <code>build/sim</code>: that step is <mark>highlighted</mark> in the commands.</p>
+  <p>Blocks with a testbench need input vectors and expected outputs, produced by the Python model <code>pc/fixed_point_models.py</code> into <code>build/sim</code> before the simulation.</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
     <summary>Commands (click to show or hide)</summary>
@@ -690,11 +697,14 @@ mkdir -p build/sim
 (cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/half_band_coef_pkg.vhd)
 (cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/polyphase_coef_pkg.vhd)
 
-# Block complex_mult: generate the vectors, then compile, elaborate and run the testbench
-<mark>python3 pc/fixed_point_models.py complex_mult -o build/sim</mark>
-(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/complex_mult.vhd ../../hdl/tb_complex_mult.vhd \
+# Complex multiplier: generate input and expected values in Python, then run the VHDL testbench against them
+(.venv/bin/python pc/fixed_point_models.py complex_mult -o build/sim \
+  &amp;&amp; cd build/sim \
+  &amp;&amp; xvhdl --2008 ../../hdl/complex_mult.vhd ../../hdl/tb_complex_mult.vhd \
   &amp;&amp; xelab work.tb_complex_mult -s tb_complex_mult \
-  &amp;&amp; xsim tb_complex_mult -R)</pre></div>
+  &amp;&amp; xsim tb_complex_mult -R)
+# Expected: Note: RESULT: PASS block=complex_mult n=100625 err_max=0 latency=10
+# (the xelab warning about LIBRARY_PATH is harmless)</pre></div>
   </details>
 </div>
 <div class="step todo-step" data-step="build1">
