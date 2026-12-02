@@ -664,7 +664,8 @@ u-boot-xlnx c4abf69</pre></div>
   <p>Check every HDL source with the Vivado simulator before building. Run the commands from the repository folder; outputs go to <code>build/sim</code> (ignored by git).</p>
   <div class="tbl"><table>
     <tr><th>File</th><th>Role</th><th>Test</th><th>Expected</th></tr>
-    <tr><td><code>hdl/fixed_point_pkg.vhd</code></td><td>Arithmetic conventions: widths, rounding, saturation</td><td>Compile</td><td>No <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/fixed_point_pkg.vhd</code></td><td>Arithmetic conventions: widths, rounding, saturation</td><td>Compile only: a package has nothing to simulate on its own, its functions are checked by the testbenches of the blocks that use it</td><td>No <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/sine_table_pkg.vhd</code></td><td>4096-point sine table shared by the NCO and the chirp generator</td><td>Compile only: checked by the NCO and chirp testbenches</td><td>No <code>ERROR</code></td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
@@ -673,7 +674,10 @@ u-boot-xlnx c4abf69</pre></div>
 mkdir -p build/sim
 
 # Run the simulation inside build/sim and come back to the repository folder automatically
-(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/fixed_point_pkg.vhd)</pre></div>
+
+# Package: compile only, its functions are checked by the testbenches of the blocks that use it
+(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/fixed_point_pkg.vhd)
+(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/sine_table_pkg.vhd)</pre></div>
   </details>
 </div>
 <div class="step todo-step" data-step="build1">
