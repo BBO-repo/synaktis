@@ -718,6 +718,7 @@ u-boot-xlnx c4abf69</pre></div>
     <tr><td><code>hdl/timebase.vhd</code><br><code>hdl/tb_timebase.vhd</code></td><td>Timebase: 64-bit sample counter, PPS, TAI second, evt_in timestamping, event log, MCS gate, board identity (DNA, BUILD_HASH)</td><td>Self-checking testbench, no vectors</td><td><code>RESULT: PASS block=timebase</code></td></tr>
     <tr><td><code>hdl/timebase_bd.v</code></td><td>Verilog wrapper of timebase for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot timebase_bd</code></td></tr>
     <tr><td><code>hdl/rx_bf.vhd</code><br><code>hdl/tb_rx_bf.vhd</code></td><td>RX beam: per-channel correction, local beam, RX windows, x1/x2/x4 decimation, M1/M2/M3 outputs</td><td>Simulate (writes its inputs and outputs), then compare with <code>pc/rx_bf_model.py</code></td><td><code>RESULT: PASS block=rx_bf A=11560 B=10124</code>, then model <code>PASS</code></td></tr>
+    <tr><td><code>hdl/rx_bf_bd.v</code></td><td>Verilog wrapper of rx_bf for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot rx_bf_bd</code></td></tr>
   </table></div>
   <p>Blocks with a testbench need input vectors and expected outputs, produced by the Python model <code>pc/fixed_point_models.py</code> into <code>build/sim</code> before the simulation.</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
@@ -843,6 +844,10 @@ u-boot-xlnx c4abf69</pre></div>
   &amp;&amp; .venv/bin/python pc/rx_bf_model.py build/sim
 # Expected: Note: RESULT: PASS block=rx_bf A=11560 B=10124
 # then, from the model: differences 0 on every line, windows opened: 15, PASS
+
+# RX beam block design wrapper (Verilog): compile and elaborate, which checks that every port matches the VHDL entity
+(cd build/sim &amp;&amp; xvlog ../../hdl/rx_bf_bd.v &amp;&amp; xelab work.rx_bf_bd -s rx_bf_bd)
+# Expected: Built simulation snapshot rx_bf_bd
 </pre></div>
   </details>
 </div>
