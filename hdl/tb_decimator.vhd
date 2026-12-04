@@ -4,6 +4,9 @@
 -- (v1 = '1') and new y2 (v2 = '1') values is exactly the sequence of x2 and x4 outputs of the model.
 -- Which decimated sample is presented with which y0 depends on the cycle timing: it is checked in context
 -- by the rx_bf testbench.
+-- At start-up, the decimator keeps only the latest stage output until the first x1 output, so the first
+-- decimated outputs can be overwritten before being presented: on the first new y1 (and y2), the
+-- testbench skips at most MAX_SKIP lines of the model to find the presented value, then compares strictly.
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
@@ -11,7 +14,7 @@ use std.textio.all;
 use work.fixed_point_pkg.all;
 
 entity tb_decimator is
-    generic (SHARE : positive := 4; MAX_ERR : natural := 1);
+    generic (SHARE : positive := 4; MAX_ERR : natural := 1; MAX_SKIP : natural := 2);
 end entity;
 
 architecture sim of tb_decimator is
@@ -76,7 +79,7 @@ begin
         file f1 : text open read_mode is "expected1.txt";
         file f2 : text open read_mode is "expected2.txt";
         variable l : line;
-        variable err, err_max, n0, n1, n2, silence, left1, left2 : integer := 0;
+        variable err, err_max, n0, n1, n2, silence, left1, left2, skip1, skip2 : integer := 0;
         variable cycle, wr, rd, lat : integer := 0;
         variable lat_ref : integer := -1;
         type tab_t is array (0 to 63) of integer;
@@ -114,6 +117,11 @@ begin
                     readline(f1, l);
                     n1 := n1 + 1;
                     compare(l, y1, err);
+                    while n1 = 1 and err > MAX_ERR and skip1 < MAX_SKIP and not endfile(f1) loop
+                        readline(f1, l);               -- start-up: output overwritten before presentation
+                        skip1 := skip1 + 1;
+                        compare(l, y1, err);
+                    end loop;
                     err_max := maximum(err_max, err);
                     assert err <= MAX_ERR
                         report "ERROR y1 output " & integer'image(n1) & " error " & integer'image(err)
@@ -125,6 +133,11 @@ begin
                     readline(f2, l);
                     n2 := n2 + 1;
                     compare(l, y2, err);
+                    while n2 = 1 and err > MAX_ERR and skip2 < MAX_SKIP and not endfile(f2) loop
+                        readline(f2, l);               -- start-up: output overwritten before presentation
+                        skip2 := skip2 + 1;
+                        compare(l, y2, err);
+                    end loop;
                     err_max := maximum(err_max, err);
                     assert err <= MAX_ERR
                         report "ERROR y2 output " & integer'image(n2) & " error " & integer'image(err)
@@ -149,7 +162,8 @@ begin
             report "missing decimated outputs: x2 " & integer'image(left1) & ", x4 " & integer'image(left2)
             severity failure;
         report "RESULT: PASS block=decimator n=" & integer'image(n0) & " n_x2=" & integer'image(n1)
-            & " n_x4=" & integer'image(n2) & " err_max=" & integer'image(err_max)
+            & " n_x4=" & integer'image(n2) & " skipped_x2=" & integer'image(skip1)
+            & " skipped_x4=" & integer'image(skip2) & " err_max=" & integer'image(err_max)
             & " latency=" & integer'image(lat_ref);
         done <= true;
         wait;

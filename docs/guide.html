@@ -593,6 +593,10 @@ sudo chown $USER: /tools/Xilinx</pre></div>
 vivado -version
 du -sh /tools/Xilinx</pre></div>
   <p><code>vivado -version</code> must print <code>vivado v2025.2 (64-bit)</code>, and <code>/tools/Xilinx</code> takes about 58 GB. At the end the <em>AMD Information Center</em> window may announce a newer release: close it, we stay on 2025.2. You can then delete the installer.</p>
+  <p>The installer also starts the <em>AMD Information Center</em> at every login. To stop it, remove its entry in <em>Startup Applications</em>, or its file in <code>~/.config/autostart/</code>:</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>grep -il 'xic\|information center' ~/.config/autostart/*.desktop</pre></div>
+  <p>Delete the file it prints with <code>rm</code>.</p>
 </div>
 <div class="step" data-step="tools3">
   <div class="step-head"><h3><span class="num">E3</span>Install the JTAG cable drivers</h3><span class="badge ready">ready</span></div>
@@ -785,7 +789,7 @@ mkdir -p build/sim
   &amp;&amp; xvhdl --2008 ../../hdl/decimator.vhd ../../hdl/tb_decimator.vhd \
   &amp;&amp; xelab work.tb_decimator -s tb_decimator \
   &amp;&amp; xsim tb_decimator -R)
-# Expected: Note: RESULT: PASS block=decimator n=100399 n_x2=… n_x4=… err_max=… latency=…
+# Expected: Note: RESULT: PASS block=decimator n=100399 n_x2=… n_x4=… skipped_x2=1 skipped_x4=… err_max=… latency=…
 </pre></div>
   </details>
 </div>

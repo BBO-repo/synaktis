@@ -1,6 +1,10 @@
 # External sources, fetched by scripts (never committed)
 /external/
 
+# Python virtual environment
+/.venv/
+__pycache__/
+
 # Build tree and outputs
 /build/
 /out/
