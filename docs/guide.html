@@ -811,8 +811,7 @@ u-boot-xlnx c4abf69</pre></div>
 # Expected: l_clk loss declared in about 5 us at each period (limit 10 us), causes set in 540 ns after
 # the 500 ns filter, safe level in 30 ns without filter, then: Note: RESULT: PASS block=safety
 
-# Block design wrappers (Verilog, module reference): compile and elaborate, which checks that every port
-# matches the VHDL entity
+# Safety block design wrapper (Verilog): compile and elaborate, which checks that every port matches the VHDL entity
 (cd build/sim &amp;&amp; xvlog ../../hdl/safety_bd.v &amp;&amp; xelab work.safety_bd -s safety_bd)
 # Expected: Built simulation snapshot safety_bd
 </pre></div>
