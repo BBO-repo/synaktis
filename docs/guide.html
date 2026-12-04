@@ -135,6 +135,11 @@ label.check input { accent-color: var(--accent); width: 16px; height: 16px; }
 .where.vmw { color: var(--panel); background: var(--todo); }
 
 .code { position: relative; margin: 8px 0 12px; }
+.code pre.numbered { counter-reset: ln; }
+.code pre.numbered .ln::before {
+  counter-increment: ln; content: counter(ln); display: inline-block; width: 2.2em; margin-right: 1em;
+  text-align: right; color: var(--muted); opacity: .55; font-style: normal; font-weight: 400; user-select: none;
+}
 .code pre .cmt { color: var(--muted); font-style: italic; }
 .code pre .exp { color: var(--ready); font-style: italic; }
 .code pre .cmd { color: var(--ink); font-weight: 600; }
@@ -1169,14 +1174,22 @@ u-boot-xlnx c4abf69</pre></div>
   }
   refresh();
 
-  // Shell blocks: comments in grey, "# Expected" lines in green, commands in bold
+  // Code blocks: line numbers on blocks of 3 lines or more; in blocks with comments, comments in grey,
+  // "# Expected" lines in green, commands in bold. The numbers are CSS content: Copy does not take them.
   document.querySelectorAll('.code pre').forEach(function (pre) {
-    if (!/(^|\n)\s*#/.test(pre.textContent)) return;     // only blocks that have comments
-    pre.innerHTML = pre.innerHTML.split('\n').map(function (line) {
-      if (/^\s*#\s*Expected/.test(line)) return '<span class="exp">' + line + '</span>';
-      if (/^\s*#/.test(line)) return '<span class="cmt">' + line + '</span>';
-      if (/\S/.test(line)) return '<span class="cmd">' + line + '</span>';
-      return line;
+    var lines = pre.innerHTML.replace(/\n$/, '').split('\n');
+    var numbered = lines.length >= 3;
+    var shell = /(^|\n)\s*#/.test(pre.textContent);
+    if (!numbered && !shell) return;
+    if (numbered) pre.classList.add('numbered');
+    pre.innerHTML = lines.map(function (line) {
+      var cls = 'ln';
+      if (shell) {
+        if (/^\s*#\s*Expected/.test(line)) cls += ' exp';
+        else if (/^\s*#/.test(line)) cls += ' cmt';
+        else if (/\S/.test(line)) cls += ' cmd';
+      }
+      return '<span class="' + cls + '">' + line + '</span>';
     }).join('\n');
   });
 
