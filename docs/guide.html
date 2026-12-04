@@ -717,7 +717,7 @@ u-boot-xlnx c4abf69</pre></div>
     <tr><td><code>hdl/safety_bd.v</code></td><td>Verilog wrapper of safety for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot safety_bd</code></td></tr>
     <tr><td><code>hdl/timebase.vhd</code><br><code>hdl/tb_timebase.vhd</code></td><td>Timebase: 64-bit sample counter, PPS, TAI second, evt_in timestamping, event log, MCS gate, board identity (DNA, BUILD_HASH)</td><td>Self-checking testbench, no vectors</td><td><code>RESULT: PASS block=timebase</code></td></tr>
     <tr><td><code>hdl/timebase_bd.v</code></td><td>Verilog wrapper of timebase for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot timebase_bd</code></td></tr>
-    <tr><td><code>hdl/rx_bf.vhd</code></td><td>RX beam: per-channel correction, local beam, RX windows, x1/x2/x4 decimation, M1/M2/M3 outputs</td><td>Compile only for now (testbench and Python model to come)</td><td>No <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/rx_bf.vhd</code><br><code>hdl/tb_rx_bf.vhd</code></td><td>RX beam: per-channel correction, local beam, RX windows, x1/x2/x4 decimation, M1/M2/M3 outputs</td><td>Simulate (writes its inputs and outputs), then compare with <code>pc/rx_bf_model.py</code></td><td><code>RESULT: PASS block=rx_bf A=11560 B=10124</code>, then model <code>PASS</code></td></tr>
   </table></div>
   <p>Blocks with a testbench need input vectors and expected outputs, produced by the Python model <code>pc/fixed_point_models.py</code> into <code>build/sim</code> before the simulation.</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
@@ -834,9 +834,15 @@ u-boot-xlnx c4abf69</pre></div>
 (cd build/sim &amp;&amp; xvlog ../../hdl/timebase_bd.v &amp;&amp; xelab work.timebase_bd -s timebase_bd)
 # Expected: Built simulation snapshot timebase_bd
 
-# RX beam (rx_bf): compile only for now, its testbench and Python model come next
-(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/rx_bf.vhd)
-# Expected: no ERROR
+# RX beam (rx_bf): the VHDL testbench writes its inputs, register writes and outputs to build/sim,
+# then the Python model recomputes the whole chain from the inputs and compares element by element
+(cd build/sim \
+  &amp;&amp; xvhdl --2008 ../../hdl/rx_bf.vhd ../../hdl/tb_rx_bf.vhd \
+  &amp;&amp; xelab work.tb_rx_bf -s tb_rx_bf \
+  &amp;&amp; xsim tb_rx_bf -R) \
+  &amp;&amp; .venv/bin/python pc/rx_bf_model.py build/sim
+# Expected: Note: RESULT: PASS block=rx_bf A=11560 B=10124
+# then, from the model: differences 0 on every line, windows opened: 15, PASS
 </pre></div>
   </details>
 </div>
