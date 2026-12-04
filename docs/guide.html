@@ -719,7 +719,7 @@ u-boot-xlnx c4abf69</pre></div>
     <tr><td><code>hdl/timebase_bd.v</code></td><td>Verilog wrapper of timebase for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot timebase_bd</code></td></tr>
     <tr><td><code>hdl/rx_bf.vhd</code><br><code>hdl/tb_rx_bf.vhd</code></td><td>RX beam: per-channel correction, local beam, RX windows, x1/x2/x4 decimation, M1/M2/M3 outputs</td><td>Simulate (writes its inputs and outputs), then compare with <code>pc/rx_bf_model.py</code></td><td><code>RESULT: PASS block=rx_bf A=11560 B=10124</code>, then model <code>PASS</code></td></tr>
     <tr><td><code>hdl/rx_bf_bd.v</code></td><td>Verilog wrapper of rx_bf for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot rx_bf_bd</code></td></tr>
-    <tr><td><code>hdl/wte.vhd</code></td><td>TX waveform engine: burst sequencer, waveform slots, per-channel weight, delays and equalizer, RF outputs, watchdogs</td><td>Compile only for now (testbench and Python model to come)</td><td>No <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/wte.vhd</code><br><code>hdl/tb_wte.vhd</code></td><td>TX waveform engine: burst sequencer, waveform slots, per-channel weight, delays and equalizer, RF outputs, watchdogs</td><td>Simulate (writes its scenario and outputs), then <code>pc/wte_model.py</code> and <code>pc/wte_delay_check.py</code></td><td><code>RESULT: PASS block=wte</code>, then both scripts <code>PASS</code></td></tr>
   </table></div>
   <p>Blocks with a testbench need input vectors and expected outputs, produced by the Python model <code>pc/fixed_point_models.py</code> into <code>build/sim</code> before the simulation.</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
@@ -850,9 +850,19 @@ u-boot-xlnx c4abf69</pre></div>
 (cd build/sim &amp;&amp; xvlog ../../hdl/rx_bf_bd.v &amp;&amp; xelab work.rx_bf_bd -s rx_bf_bd)
 # Expected: Built simulation snapshot rx_bf_bd
 
-# TX waveform engine (wte): compile only for now, its testbench and Python model come next
-(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/wte.vhd)
-# Expected: no ERROR
+# TX waveform engine (wte): the VHDL testbench (with the ADI DAC FIFO util_rfifo from external/adi-hdl)
+# writes its scenario and outputs to build/sim; the Python model checks the bursts sample by sample,
+# then wte_delay_check.py measures the programmed delays and the test equalizer
+(cd build/sim \
+  &amp;&amp; xvlog ../../external/adi-hdl/library/common/ad_mem.v ../../external/adi-hdl/library/util_rfifo/util_rfifo.v \
+  &amp;&amp; xvhdl --2008 ../../hdl/wte.vhd ../../hdl/tb_wte.vhd \
+  &amp;&amp; xelab work.tb_wte -s tb_wte \
+  &amp;&amp; xsim tb_wte -R) \
+  &amp;&amp; .venv/bin/python pc/wte_model.py build/sim \
+  &amp;&amp; .venv/bin/python pc/wte_delay_check.py build/sim
+# Expected: Note: RESULT: PASS block=wte
+# then, from the model: 12 bursts, 1045 samples sent (expected 1045), TX errors 0, RF errors 0, guard differences 0, PASS
+# then, from the delay check: every delay line within 1 % of Ts, equalizer within 0.1 dB and 1 deg, PASS
 </pre></div>
   </details>
 </div>
