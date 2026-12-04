@@ -597,6 +597,16 @@ du -sh /tools/Xilinx</pre></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <div class="code"><pre>grep -il 'xic\|information center' ~/.config/autostart/*.desktop</pre></div>
   <p>Delete the file it prints with <code>rm</code>.</p>
+  <p>Load the Vivado environment in every new terminal (only Vivado: the Vitis environment replaces Python and system libraries, it is loaded only by the commands that need it):</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>cat &gt;&gt; ~/.bashrc &lt;&lt;'EOF'
+
+# AMD Vivado 2025.2 (synaktis): xvhdl, xelab, xsim, vivado in every terminal
+[ -f /tools/Xilinx/2025.2/Vivado/settings64.sh ] &amp;&amp; source /tools/Xilinx/2025.2/Vivado/settings64.sh
+EOF
+source ~/.bashrc
+which vivado</pre></div>
+  <p><code>which vivado</code> prints <code>/tools/Xilinx/2025.2/Vivado/bin/vivado</code>.</p>
 </div>
 <div class="step" data-step="tools3">
   <div class="step-head"><h3><span class="num">E3</span>Install the JTAG cable drivers</h3><span class="badge ready">ready</span></div>
@@ -680,16 +690,16 @@ u-boot-xlnx c4abf69</pre></div>
 
 <div class="step" data-step="sim1">
   <div class="step-head"><h3><span class="num">G1</span>Simulate the HDL sources</h3><span class="badge draft">draft</span></div>
-  <p>Check every HDL source with the Vivado simulator before building. Run the commands from the repository folder; outputs go to <code>build/sim</code> (ignored by git).</p>
+  <p>Check every HDL source with the Vivado simulator before building. Run the commands from the repository folder, in a terminal where the Vivado environment is loaded (E2); outputs go to <code>build/sim</code> (ignored by git).</p>
   <div class="tbl"><table>
     <tr><th>File</th><th>Role</th><th>Test</th><th>Expected</th></tr>
     <tr><td><code>hdl/fixed_point_pkg.vhd</code></td><td>Arithmetic conventions: widths, rounding, saturation</td><td>Compile only: a package has nothing to simulate on its own, its functions are checked by the testbenches of the blocks that use it</td><td>No <code>ERROR</code></td></tr>
     <tr><td><code>hdl/sine_table_pkg.vhd</code></td><td>4096-point sine table shared by the NCO and the chirp generator</td><td>Compile only: checked by the NCO and chirp testbenches</td><td>No <code>ERROR</code></td></tr>
-    <tr><td><code>hdl/half_band_coef_pkg.vhd</code></td><td>Coefficients of the 11-tap half-band filter</td><td>Compile only: checked through the RX decimator</td><td>No <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/half_band_coef_pkg.vhd</code></td><td>Coefficients of the 11-tap half-band filter</td><td>Compile only: checked by the decimator testbench</td><td>No <code>ERROR</code></td></tr>
     <tr><td><code>hdl/polyphase_coef_pkg.vhd</code></td><td>Coefficients of the polyphase fractional-delay filter (64 phases × 16 taps)</td><td>Compile only: checked by the polyphase delay testbench</td><td>No <code>ERROR</code></td></tr>
     <tr><td><code>hdl/fir16_pkg.vhd</code></td><td>Types and accumulator width shared by the 16-tap FIR and the polyphase delay</td><td>Compile only: checked by the polyphase delay testbench</td><td>No <code>ERROR</code></td></tr>
     <tr><td><code>hdl/fir16_shared.vhd</code></td><td>Shared 16-tap FIR on I and Q (8 DSPs, 4 products each per sample)</td><td>Compile only: no testbench of its own, checked by the polyphase delay testbench</td><td>No <code>ERROR</code></td></tr>
-    <tr><td><code>hdl/half_band.vhd</code></td><td>Half-band filter stage on one component: 11 coefficients, 1 output for 2 inputs</td><td>Compile only: no testbench of its own, checked through the RX decimator</td><td>No <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/half_band.vhd</code></td><td>Half-band filter stage on one component: 11 coefficients, 1 output for 2 inputs</td><td>Compile only: no testbench of its own, checked by the decimator testbench</td><td>No <code>ERROR</code></td></tr>
     <tr><td><code>hdl/complex_mult.vhd</code><br><code>hdl/tb_complex_mult.vhd</code></td><td>Complex multiplier a × w (Q1.15 weights)</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=complex_mult n=100625 err_max=0 latency=10</code></td></tr>
     <tr><td><code>hdl/nco.vhd</code><br><code>hdl/tb_nco.vhd</code></td><td>NCO: 32-bit phase accumulator, cosine and sine from the sine table</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=nco n=102107 err_max=0 latency=4</code></td></tr>
     <tr><td><code>hdl/chirp.vhd</code><br><code>hdl/tb_chirp.vhd</code></td><td>Chirp generator: quadratic phase, the frequency changes by a constant slope</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=chirp n=120005 err_max=0 latency=4</code></td></tr>
@@ -697,14 +707,13 @@ u-boot-xlnx c4abf69</pre></div>
     <tr><td><code>hdl/waveform_table.vhd</code><br><code>hdl/tb_waveform_table.vhd</code></td><td>Waveform table: 64 k-word I/Q BRAM, written then read for both channels at every sample</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=waveform_table n=100006 err_max=0 latency=8</code></td></tr>
     <tr><td><code>hdl/polyphase_delay.vhd</code><br><code>hdl/tb_polyphase_delay.vhd</code></td><td>Polyphase fractional delay: 64 phases of 16 coefficients, applied by the shared 16-tap FIR</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=polyphase_delay n=102248 err_max=0 latency=16</code></td></tr>
     <tr><td><code>hdl/fir_equalizer.vhd</code><br><code>hdl/tb_fir_equalizer.vhd</code></td><td>FIR equalizer: complex FIR with 8 coefficients loaded through a port</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=fir_equalizer n=105066 err_max=0 latency=16</code></td></tr>
-    <tr><td><code>hdl/decimator.vhd</code><br><code>hdl/tb_decimator.vhd</code></td><td>RX decimator: two half-band stages in cascade, x1, x2 and x4 outputs presented together</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=decimator n=100399 n_x2=… n_x4=…</code></td></tr>
+    <tr><td><code>hdl/decimator.vhd</code><br><code>hdl/tb_decimator.vhd</code></td><td>RX decimator: two half-band stages in cascade, x1, x2 and x4 outputs presented together</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=decimator n=100399 n_x2=50029 n_x4=24844 skipped_x2=1 skipped_x4=0 err_max=0 latency=32</code></td></tr>
   </table></div>
   <p>Blocks with a testbench need input vectors and expected outputs, produced by the Python model <code>pc/fixed_point_models.py</code> into <code>build/sim</code> before the simulation.</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
     <summary>Commands (click to show or hide)</summary>
-    <div class="code"><pre>source /tools/Xilinx/2025.2/Vivado/settings64.sh
-mkdir -p build/sim
+    <div class="code"><pre>mkdir -p build/sim
 
 # Run the simulation inside build/sim and come back to the repository folder automatically
 
@@ -715,7 +724,7 @@ mkdir -p build/sim
 (cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/fixed_point_pkg.vhd)
 # Sine table, checked by the NCO and chirp testbenches
 (cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/sine_table_pkg.vhd)
-# Half-band filter coefficients, checked through the RX decimator (to come)
+# Half-band filter coefficients, checked by the decimator testbench
 (cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/half_band_coef_pkg.vhd)
 # Polyphase fractional-delay filter coefficients, checked by the polyphase delay testbench
 (cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/polyphase_coef_pkg.vhd)
@@ -723,7 +732,7 @@ mkdir -p build/sim
 (cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/fir16_pkg.vhd)
 # Shared 16-tap FIR (block without a testbench of its own), checked by the polyphase delay testbench
 (cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/fir16_shared.vhd)
-# Half-band filter stage (block without a testbench of its own), checked through the RX decimator (to come)
+# Half-band filter stage (block without a testbench of its own), checked by the decimator testbench
 (cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/half_band.vhd)
 
 # Complex multiplier: generate input and expected values in Python, then run the VHDL testbench against them
@@ -789,7 +798,8 @@ mkdir -p build/sim
   &amp;&amp; xvhdl --2008 ../../hdl/decimator.vhd ../../hdl/tb_decimator.vhd \
   &amp;&amp; xelab work.tb_decimator -s tb_decimator \
   &amp;&amp; xsim tb_decimator -R)
-# Expected: Note: RESULT: PASS block=decimator n=100399 n_x2=… n_x4=… skipped_x2=1 skipped_x4=… err_max=… latency=…
+# Expected: Note: RESULT: PASS block=decimator n=100399 n_x2=50029 n_x4=24844 skipped_x2=1 skipped_x4=0 err_max=0 latency=32
+# (skipped_x2=1: the first x2 output is overwritten at start-up, before the first x1 output)
 </pre></div>
   </details>
 </div>
