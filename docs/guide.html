@@ -656,7 +656,7 @@ build/uv/bin/uv pip install --python .venv numpy scipy
 
 <div class="step" data-step="ext1">
   <div class="step-head"><h3><span class="num">F1</span>Fetch the external sources (ADI HDL, Linux, U-Boot)</h3><span class="badge ready">ready</span></div>
-  <p>Fetch each source at the exact commit validated on the board, into <code>~/synaktis/external</code> (ignored by git):</p>
+  <p>Fetch each source at the exact commit validated on the board, into <code>external/</code> in the repository folder (ignored by git). Run the commands from the repository folder:</p>
   <div class="tbl"><table>
     <tr><th>Folder</th><th>Source</th><th>Version</th></tr>
     <tr><td><code>adi-hdl</code></td><td>analogdevicesinc/hdl</td><td><code>hdl_2026_r1</code> (b62abef)</td></tr>
@@ -666,22 +666,28 @@ build/uv/bin/uv pip install --python .venv numpy scipy
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
     <summary>Commands (click to show or hide)</summary>
-    <div class="code"><pre>mkdir -p ~/synaktis/external
-cd ~/synaktis/external
+    <div class="code"><pre># Run from the cloned synaktis folder: the sources go to its external/ subfolder
+mkdir -p external
+cd external
 
+# ADI HDL library and FMCOMMS2/3 reference design (hdl_2026_r1), used to build the FPGA design
 git init -q adi-hdl
 git -C adi-hdl fetch --depth 1 https://github.com/analogdevicesinc/hdl.git b62abeff22d613d08e1aeb7f94850ab6a6576a74
 git -C adi-hdl checkout -q FETCH_HEAD
 
+# ADI Linux kernel (2026_R1), with the AD9361 drivers, for the board
 git init -q linux
 git -C linux fetch --depth 1 https://github.com/analogdevicesinc/linux.git 40201abd70d8f7848547a09fc7e366fba064483c
 git -C linux checkout -q FETCH_HEAD
 
+# Xilinx U-Boot (xilinx-v2026.1), the boot loader of the board
 git init -q u-boot-xlnx
 git -C u-boot-xlnx fetch --depth 1 https://github.com/Xilinx/u-boot-xlnx.git c4abf697920c6b4a2f3e24da5721fb27fa2e4ce6
 git -C u-boot-xlnx checkout -q FETCH_HEAD
 
-for d in adi-hdl linux u-boot-xlnx; do echo "$d $(git -C $d log -1 --format=%h)"; done</pre></div>
+# Check: commit of each source, then back to the synaktis folder
+for d in adi-hdl linux u-boot-xlnx; do echo "$d $(git -C $d log -1 --format=%h)"; done
+cd ..</pre></div>
   </details>
   <p>Expected at the end:</p>
   <div class="code"><pre>adi-hdl b62abef
@@ -720,6 +726,7 @@ u-boot-xlnx c4abf69</pre></div>
     <tr><td><code>hdl/rx_bf.vhd</code><br><code>hdl/tb_rx_bf.vhd</code></td><td>RX beam: per-channel correction, local beam, RX windows, x1/x2/x4 decimation, M1/M2/M3 outputs</td><td>Simulate (writes its inputs and outputs), then compare with <code>pc/rx_bf_model.py</code></td><td><code>RESULT: PASS block=rx_bf A=11560 B=10124</code>, then model <code>PASS</code></td></tr>
     <tr><td><code>hdl/rx_bf_bd.v</code></td><td>Verilog wrapper of rx_bf for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot rx_bf_bd</code></td></tr>
     <tr><td><code>hdl/wte.vhd</code><br><code>hdl/tb_wte.vhd</code></td><td>TX waveform engine: burst sequencer, waveform slots, per-channel weight, delays and equalizer, RF outputs, watchdogs</td><td>Simulate (writes its scenario and outputs), then <code>pc/wte_model.py</code> and <code>pc/wte_delay_check.py</code></td><td><code>RESULT: PASS block=wte</code>, then both scripts <code>PASS</code></td></tr>
+    <tr><td><code>hdl/wte_bd.v</code></td><td>Verilog wrapper of wte for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot wte_bd</code></td></tr>
   </table></div>
   <p>Blocks with a testbench need input vectors and expected outputs, produced by the Python model <code>pc/fixed_point_models.py</code> into <code>build/sim</code> before the simulation.</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
@@ -860,9 +867,15 @@ u-boot-xlnx c4abf69</pre></div>
   &amp;&amp; xsim tb_wte -R) \
   &amp;&amp; .venv/bin/python pc/wte_model.py build/sim \
   &amp;&amp; .venv/bin/python pc/wte_delay_check.py build/sim
-# Expected: Note: RESULT: PASS block=wte
+# Expected: Notes for delays, evt_in delta=1, duty cycle, interlock (safe level in about 21 ns) and l_clk loss
+# (safe level in about 5 us), then: Note: RESULT: PASS block=wte
 # then, from the model: 12 bursts, 1045 samples sent (expected 1045), TX errors 0, RF errors 0, guard differences 0, PASS
-# then, from the delay check: every delay line within 1 % of Ts, equalizer within 0.1 dB and 1 deg, PASS
+# then, from the delay check: every delay within 1 % of Ts (largest +0.313 % on 3.7 samples),
+# test equalizer 0.0060 dB and 0.0571 deg from the model, PASS
+
+# TX waveform engine block design wrapper (Verilog): compile and elaborate, which checks that every port matches the VHDL entity
+(cd build/sim &amp;&amp; xvlog ../../hdl/wte_bd.v &amp;&amp; xelab work.wte_bd -s wte_bd)
+# Expected: Built simulation snapshot wte_bd
 </pre></div>
   </details>
 </div>
