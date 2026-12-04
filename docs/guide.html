@@ -711,6 +711,7 @@ u-boot-xlnx c4abf69</pre></div>
     <tr><td><code>hdl/safety.vhd</code><br><code>hdl/tb_safety.vhd</code></td><td>Safety: forces the 8 RF outputs to their safe level (l_clk loss, interlock, emergency stop, manual, HPA watchdog)</td><td>Self-checking testbench, no vectors</td><td><code>RESULT: PASS block=safety</code> (l_clk loss declared in about 5 us)</td></tr>
     <tr><td><code>hdl/safety_bd.v</code></td><td>Verilog wrapper of safety for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot safety_bd</code></td></tr>
     <tr><td><code>hdl/timebase.vhd</code><br><code>hdl/tb_timebase.vhd</code></td><td>Timebase: 64-bit sample counter, PPS, TAI second, evt_in timestamping, event log, MCS gate, board identity (DNA, BUILD_HASH)</td><td>Self-checking testbench, no vectors</td><td><code>RESULT: PASS block=timebase</code></td></tr>
+    <tr><td><code>hdl/timebase_bd.v</code></td><td>Verilog wrapper of timebase for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot timebase_bd</code></td></tr>
   </table></div>
   <p>Blocks with a testbench need input vectors and expected outputs, produced by the Python model <code>pc/fixed_point_models.py</code> into <code>build/sim</code> before the simulation.</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
@@ -822,6 +823,10 @@ u-boot-xlnx c4abf69</pre></div>
   &amp;&amp; xelab work.tb_timebase -s tb_timebase \
   &amp;&amp; xsim tb_timebase -R)
 # Expected: Note: RESULT: PASS block=timebase
+
+# Timebase block design wrapper (Verilog): compile and elaborate, which checks that every port matches the VHDL entity
+(cd build/sim &amp;&amp; xvlog ../../hdl/timebase_bd.v &amp;&amp; xelab work.timebase_bd -s timebase_bd)
+# Expected: Built simulation snapshot timebase_bd
 </pre></div>
   </details>
 </div>
