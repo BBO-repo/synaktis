@@ -708,7 +708,8 @@ u-boot-xlnx c4abf69</pre></div>
     <tr><td><code>hdl/polyphase_delay.vhd</code><br><code>hdl/tb_polyphase_delay.vhd</code></td><td>Polyphase fractional delay: 64 phases of 16 coefficients, applied by the shared 16-tap FIR</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=polyphase_delay n=102248 err_max=0 latency=16</code></td></tr>
     <tr><td><code>hdl/fir_equalizer.vhd</code><br><code>hdl/tb_fir_equalizer.vhd</code></td><td>FIR equalizer: complex FIR with 8 coefficients loaded through a port</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=fir_equalizer n=105066 err_max=0 latency=16</code></td></tr>
     <tr><td><code>hdl/decimator.vhd</code><br><code>hdl/tb_decimator.vhd</code></td><td>RX decimator: two half-band stages in cascade, x1, x2 and x4 outputs presented together</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=decimator n=100399 n_x2=50029 n_x4=24844 skipped_x2=1 skipped_x4=0 err_max=0 latency=32</code></td></tr>
-    <tr><td><code>hdl/safety.vhd</code><br><code>hdl/tb_safety.vhd</code></td><td>Safety: forces the 8 RF outputs to their safe level (l_clk loss, interlock, emergency stop, manual, HPA watchdog)</td><td>Self-checking testbench, no vectors</td><td><code>RESULT: PASS block=safety</code></td></tr>
+    <tr><td><code>hdl/safety.vhd</code><br><code>hdl/tb_safety.vhd</code></td><td>Safety: forces the 8 RF outputs to their safe level (l_clk loss, interlock, emergency stop, manual, HPA watchdog)</td><td>Self-checking testbench, no vectors</td><td><code>RESULT: PASS block=safety</code> (l_clk loss declared in about 5 us)</td></tr>
+    <tr><td><code>hdl/safety_bd.v</code></td><td>Verilog wrapper of safety for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot safety_bd</code></td></tr>
   </table></div>
   <p>Blocks with a testbench need input vectors and expected outputs, produced by the Python model <code>pc/fixed_point_models.py</code> into <code>build/sim</code> before the simulation.</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
@@ -807,7 +808,13 @@ u-boot-xlnx c4abf69</pre></div>
   &amp;&amp; xvhdl --2008 ../../hdl/safety.vhd ../../hdl/tb_safety.vhd \
   &amp;&amp; xelab work.tb_safety -s tb_safety \
   &amp;&amp; xsim tb_safety -R)
-# Expected: Note: RESULT: PASS block=safety
+# Expected: l_clk loss declared in about 5 us at each period (limit 10 us), causes set in 540 ns after
+# the 500 ns filter, safe level in 30 ns without filter, then: Note: RESULT: PASS block=safety
+
+# Block design wrappers (Verilog, module reference): compile and elaborate, which checks that every port
+# matches the VHDL entity
+(cd build/sim &amp;&amp; xvlog ../../hdl/safety_bd.v &amp;&amp; xelab work.safety_bd -s safety_bd)
+# Expected: Built simulation snapshot safety_bd
 </pre></div>
   </details>
 </div>
