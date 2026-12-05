@@ -884,8 +884,15 @@ u-boot-xlnx c4abf69</pre></div>
 scripts/G1_simulate_hdl.sh</pre></div>
   <p>Expected: <code>&gt;&gt;&gt; &lt;step&gt;: PASS</code> after each step, then <code>G1: 23 passed, 0 failed</code>. With <code>--quiet</code>, only these lines are printed; the output of each step is in <code>build/sim/logs/</code> in both cases. The commands above remain useful to run a single test or see what each one does.</p>
 </div>
-<div class="step todo-step" data-step="build1">
-  <div class="step-head"><h3><span class="num">G2</span>Build the FPGA design (bitstream and XSA)</h3><span class="badge todo">to be written</span></div>
+<div class="step" data-step="build1">
+  <div class="step-head"><h3><span class="num">G2</span>Build the FPGA design (bitstream and XSA)</h3><span class="badge draft">draft</span></div>
+  <p>The FPGA design assembles the blocks of <code>hdl/src</code> around the ADI reference design for the ZedBoard and the AD-FMCOMMS3; its files are in <code>hdl/fpga_design</code>. Run the commands from the repository folder.</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>mkdir -p build/fpga
+
+# Top level (ADI reference top plus the SYNAKTIS pins): compile only for now, the build comes next
+(cd build/fpga &amp;&amp; xvlog ../../hdl/fpga_design/system_top.v)
+# Expected: INFO: [VRFC 10-311] analyzing module system_top, no ERROR</pre></div>
 </div>
 <div class="step todo-step" data-step="build2">
   <div class="step-head"><h3><span class="num">G3</span>Build the boot files, kernel and root file system</h3><span class="badge todo">to be written</span></div>
