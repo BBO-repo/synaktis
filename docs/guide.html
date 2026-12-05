@@ -886,13 +886,21 @@ scripts/G1_simulate_hdl.sh</pre></div>
 </div>
 <div class="step" data-step="build1">
   <div class="step-head"><h3><span class="num">G2</span>Build the FPGA design (bitstream and XSA)</h3><span class="badge draft">draft</span></div>
-  <p>The FPGA design assembles the blocks of <code>hdl/src</code> around the ADI reference design for the ZedBoard and the AD-FMCOMMS3; its files are in <code>hdl/fpga_design</code>. Run the commands from the repository folder.</p>
+  <p>Assemble the blocks of <code>hdl/src</code> around the ADI reference design for the ZedBoard and the AD-FMCOMMS3, then build the bitstream and the XSA. The files of the FPGA design are in <code>hdl/fpga_design</code>. Run the commands from the repository folder, in a terminal where the Vivado environment is loaded (E2); outputs go to <code>build/fpga</code> (ignored by git).</p>
+  <div class="tbl"><table>
+    <tr><th>File</th><th>Role</th><th>Check</th><th>Expected</th></tr>
+    <tr><td><code>hdl/fpga_design/system_top.v</code></td><td>Top level: ADI reference top (DDR, MIO, AD9361 LVDS, SPI, GPIO) plus the SYNAKTIS pins (PPS, timestamped inputs, interlock, emergency stop, RF outputs, MCS gate on SYNC_IN)</td><td>Compile only for now; checked by the build</td><td><code>analyzing module system_top</code>, no <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/fpga_design/system_top.xdc</code></td><td>SYNAKTIS constraints added to ADI's: pins of the Pmods JB, JC, JD (LVCMOS33), MCS gate delay, clock domain crossings of the AXI bridges (timebase, WTE, rx_bf) and of the safety block</td><td>Checked by the build: no <code>No cells matched</code> warning on these constraints, timing met</td><td>See the build step (to come)</td></tr>
+  </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
-  <div class="code"><pre>mkdir -p build/fpga
+  <details class="fold">
+    <summary>Commands (click to show or hide)</summary>
+    <div class="code"><pre>mkdir -p build/fpga
 
-# Top level (ADI reference top plus the SYNAKTIS pins): compile only for now, the build comes next
+# Top level (ADI reference top plus the SYNAKTIS pins): compile only for now, checked by the build
 (cd build/fpga &amp;&amp; xvlog ../../hdl/fpga_design/system_top.v)
 # Expected: INFO: [VRFC 10-311] analyzing module system_top, no ERROR</pre></div>
+  </details>
 </div>
 <div class="step todo-step" data-step="build2">
   <div class="step-head"><h3><span class="num">G3</span>Build the boot files, kernel and root file system</h3><span class="badge todo">to be written</span></div>
