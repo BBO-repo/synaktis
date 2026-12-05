@@ -594,7 +594,7 @@ architecture rtl of tx_wte is
     signal sev_pend               : std_logic_vector(3 downto 0) := (others => '0');
     signal sev_gap                : unsigned(1 downto 0) := (others => '0');
     attribute max_fanout of v1, an_n, an_wa, he_a1, he_a2, he_w1, he_w2, t9, n9, ch_ce : signal is 16;
-    attribute dont_touch of tx_chirp, pilot_nco, waveforms, pilot0, pilot1, weight0, weight1, delay0, delay1,
+    attribute dont_touch of chirp, pilot_nco, waveforms, pilot0, pilot1, weight0, weight1, delay0, delay1,
                            eq0, eq1 : label is "true";
 begin
     ---------------------------------------------------------------------------------------------
