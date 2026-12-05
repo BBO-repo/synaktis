@@ -286,14 +286,14 @@ def vectors_additive_pilot(rng, n):
 
 
 # Each block added here: BLOCKS["name"] = function(rng, n) -> (stim, expected)
-BLOCKS = {"complex_mult": vectors_complex_mult}
-BLOCKS["nco"] = vectors_nco
-BLOCKS["chirp"] = vectors_chirp
-BLOCKS["waveform_table"] = vectors_waveform_table
-BLOCKS["additive_pilot"] = vectors_additive_pilot
-BLOCKS["polyphase_delay"] = vectors_polyphase_delay
-BLOCKS["fir_equalizer"] = vectors_fir_equalizer
-BLOCKS["decimator"] = vectors_decimator
+BLOCKS = {"dsp_complex_mult": vectors_complex_mult}
+BLOCKS["tx_nco"] = vectors_nco
+BLOCKS["tx_chirp"] = vectors_chirp
+BLOCKS["tx_waveform_table"] = vectors_waveform_table
+BLOCKS["tx_additive_pilot"] = vectors_additive_pilot
+BLOCKS["dsp_polyphase_delay"] = vectors_polyphase_delay
+BLOCKS["dsp_fir_equalizer"] = vectors_fir_equalizer
+BLOCKS["rx_decimator"] = vectors_decimator
 
 
 def main():

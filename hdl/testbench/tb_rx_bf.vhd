@@ -1,12 +1,12 @@
--- Testbench of rx_bf, with timebase (counter, log). One sample every 4 l_clk cycles (4 ns), AXI at 10 ns.
+-- Testbench of rx_bf, with sys_timebase (counter, log). One sample every 4 l_clk cycles (4 ns), AXI at 10 ns.
 -- The counter starts at 2^32 - 3000 (2^32 is crossed during the windows).
 --
--- Part 1: RX1 and RX2 carry tones, a chirp and pseudo-random noise; correction, beam sets and a test
+-- Part 1: RX1 and RX2 carry tones, a tx_chirp and pseudo-random noise; correction, beam sets and a test
 -- equalizer are programmed, then 16 windows (M1, M2, M3; x1, x2, x4; contiguous, continuous, overlapping,
 -- test pattern, snapshot). The testbench writes the inputs (rx_bf_in.txt), the register writes
 -- (rx_bf_regs.txt), the elements sent to the two DMAs, the log and the snapshots (rx_bf_out.txt);
 -- pc/rx_bf_model.py compares them with the Python model, element by element.
--- Part 2: cases checked here (transparent mode, full queue, flush, overflows, timebase log, l_clk loss).
+-- Part 2: cases checked here (transparent mode, full queue, flush, overflows, sys_timebase log, l_clk loss).
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
@@ -37,7 +37,7 @@ architecture sim of tb_rx_bf is
     signal evt_arg              : std_logic_vector(31 downto 0);
     signal evt_ts               : std_logic_vector(127 downto 0);
 
-    -- AXI buses: t = timebase, r = rx_bf
+    -- AXI buses: t = sys_timebase, r = rx_bf
     signal t_awaddr, t_araddr   : std_logic_vector(11 downto 0) := (others => '0');
     signal r_awaddr, r_araddr   : std_logic_vector(15 downto 0) := (others => '0');
     signal t_awvalid, t_wvalid, t_bready, t_arvalid, t_rready : std_logic := '0';
@@ -62,7 +62,7 @@ begin
     l_clk <= not l_clk after TL / 2 when not done and l_on;
     aclk  <= not aclk after TA / 2 when not done;
 
-    tb : entity work.timebase
+    tb : entity work.sys_timebase
         generic map (COUNTER_INIT => x"00000000FFFFF448", TIMEOUT_AXI => 200)
         port map (
             l_clk => l_clk, adc_valid => adc_valid, adc_ovf => '0', pps_in => '0', evt_in => (others => '0'),
@@ -91,7 +91,7 @@ begin
             s_axi_araddr => r_araddr, s_axi_arprot => "000", s_axi_arvalid => r_arvalid, s_axi_arready => r_arready,
             s_axi_rdata => r_rdata, s_axi_rresp => r_rresp, s_axi_rvalid => r_rvalid, s_axi_rready => r_rready);
 
-    -- ADC source: one sample every 4 cycles; RX1 = tone + chirp + noise, RX2 = phase-shifted tone +
+    -- ADC source: one sample every 4 cycles; RX1 = tone + tx_chirp + noise, RX2 = phase-shifted tone +
     -- negative tone + noise (12 bits sign-extended, like axi_ad9361); each sample is written with its
     -- date to rx_bf_in.txt
     source : process (l_clk)
@@ -385,7 +385,7 @@ begin
         write(l, string'("C ita ")); write(l, to_integer(unsigned(v))); writeline(fo, l);
         axi_read(BR, 16#50#, v);
         write(l, string'("C itb ")); write(l, to_integer(unsigned(v))); writeline(fo, l);
-        -- timebase log: entries of source 4
+        -- sys_timebase log: entries of source 4
         n := 0;
         for k in 0 to 200 loop
             axi_read(BT, 16#70#, v);

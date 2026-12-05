@@ -3,23 +3,23 @@
 -- Transparent mode (CTRL bit 0 = 0): ADI stream unchanged, combinational.
 --
 -- Chain, one sample per adc_valid (4 l_clk cycles):
---   per-channel correction (CAL registers, G12): weight (complex_mult), integer delay 0 to 15,
---   fractional delay (polyphase_delay), equalizer (fir_equalizer);
+--   per-channel correction (CAL registers, G12): weight (dsp_complex_mult), integer delay 0 to 15,
+--   fractional delay (dsp_polyphase_delay), equalizer (dsp_fir_equalizer);
 --   beam: per channel, weight and delay (0 to 255 + 63/64) of the window's set, half-sum of the 2 channels;
 --   M2 / M3 channels: corrected, or raw (raw_cal = 0), delayed to stay aligned with the beam;
---   x1 / x2 / x4 decimation (decimator), phases aligned on COUNTER;
+--   x1 / x2 / x4 decimation (rx_decimator), phases aligned on COUNTER;
 --   windows: queue of 16 descriptors; only the samples of the windows go out, each window preceded by a
 --   4-word header (id, flags, t_open); 32-element output FIFO per stream, drained one element per
 --   adc_valid.
 -- Date of an output sample: date (COUNTER) of the matching input sample, group delays compensated (with
 -- neutral correction and beam, the raw channel at date e equals the input at date e).
 -- Input parameters of a window (set, raw_cal, rx_mask): applied from date t_open - K_IN.
--- Log (source 4 of timebase): channel 0 MODE_CHANGE, channel 1 errors. Snapshot memory of 8 192 beam
+-- Log (source 4 of sys_timebase): channel 0 MODE_CHANGE, channel 1 errors. Snapshot memory of 8 192 beam
 -- samples.
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-use work.fixed_point_pkg.all;
+use work.dsp_fixed_point_pkg.all;
 
 entity rx_bf is
     generic (
@@ -77,7 +77,7 @@ architecture rtl of rx_bf is
     constant K_IN   : natural := 320;            -- input parameters applied at t_open - K_IN
     constant ADVANCE : natural := K_IN + 24;      -- minimum advance of t_open over COUNTER when written
     constant LG     : natural := 41;             -- date of the x1 output = input date at cycle g0 - LG
-    constant KD     : natural := 19;             -- index of the decimator input = input date - KD
+    constant KD     : natural := 19;             -- index of the rx_decimator input = input date - KD
     constant R0     : natural := 2;              -- reset phase of the half-band stages (index mod 4)
     -- Delays (cycles) of the input parameters up to their stage: load of the beam weights,
     -- integer delay, filter phase, raw / corrected choice
@@ -131,7 +131,7 @@ architecture rtl of rx_bf is
         return '0';
     end function;
 
-    -- AXI bridge (s_axi_aclk domain), the one of wte with 16 address bits
+    -- AXI bridge (s_axi_aclk domain), the one of tx_wte with 16 address bits
     type axi_state_t is (A_IDLE, A_START, A_WAIT, A_RESPONSE);
     signal a_state     : axi_state_t := A_IDLE;
     signal req_t      : std_logic := '0';
@@ -307,7 +307,7 @@ architecture rtl of rx_bf is
     signal dv_v1, dv_v2, dv_ok    : std_logic;
     signal db_v1, db_v2, db_ok    : std_logic;
 
-    -- Gate: g(k) = decimator output delayed by k cycles; decision in g(5)
+    -- Gate: g(k) = rx_decimator output delayed by k cycles; decision in g(5)
     signal g                      : std_logic_vector(1 to 5) := (others => '0');
     signal o_v0, o_v1, o_v2       : std_logic_vector(63 downto 0) := (others => '0');
     signal o_b0, o_b1, o_b2       : std_logic_vector(31 downto 0) := (others => '0');
@@ -429,43 +429,43 @@ begin
     evt_arg    <= ev_arg;
     evt_ts     <= ev_ts;
 
-    cmul0 : entity work.complex_mult
+    cmul0 : entity work.dsp_complex_mult
         port map (clk => l_clk, ce => t0, a_i => x_i(0), a_q => x_q(0),
                   w_i => signed(cal_w(0)(31 downto 16)), w_q => signed(cal_w(0)(15 downto 0)),
                   y_i => mc_i(0), y_q => mc_q(0), dout_valid => mc_v0);
-    cmul1 : entity work.complex_mult
+    cmul1 : entity work.dsp_complex_mult
         port map (clk => l_clk, ce => t0, a_i => x_i(1), a_q => x_q(1),
                   w_i => signed(cal_w(1)(31 downto 16)), w_q => signed(cal_w(1)(15 downto 0)),
                   y_i => mc_i(1), y_q => mc_q(1), dout_valid => mc_v1);
-    cpoly0 : entity work.polyphase_delay
+    cpoly0 : entity work.dsp_polyphase_delay
         port map (clk => l_clk, ce => pc_ce, phase_sel => cal_p(0), d_i => pc_i(0), d_q => pc_q(0),
                   y_i => fc_i(0), y_q => fc_q(0), dout_valid => fc_v0);
-    cpoly1 : entity work.polyphase_delay
+    cpoly1 : entity work.dsp_polyphase_delay
         port map (clk => l_clk, ce => pc_ce, phase_sel => cal_p(1), d_i => pc_i(1), d_q => pc_q(1),
                   y_i => fc_i(1), y_q => fc_q(1), dout_valid => fc_v1);
-    cegal0 : entity work.fir_equalizer
+    cegal0 : entity work.dsp_fir_equalizer
         port map (clk => l_clk, ce => fc_v0, c_we => '1', c_addr => eq_ad, c_i => eq_ci(0), c_q => eq_cq(0),
                   d_i => fc_i(0), d_q => fc_q(0), y_i => y_i(0), y_q => y_q(0), dout_valid => y_v0);
-    cegal1 : entity work.fir_equalizer
+    cegal1 : entity work.dsp_fir_equalizer
         port map (clk => l_clk, ce => fc_v0, c_we => '1', c_addr => eq_ad, c_i => eq_ci(1), c_q => eq_cq(1),
                   d_i => fc_i(1), d_q => fc_q(1), y_i => y_i(1), y_q => y_q(1), dout_valid => y_v1);
-    bmul0 : entity work.complex_mult
+    bmul0 : entity work.dsp_complex_mult
         port map (clk => l_clk, ce => y_v0, a_i => y_i(0), a_q => y_q(0), w_i => wb_i(0), w_q => wb_q(0),
                   y_i => mb_i(0), y_q => mb_q(0), dout_valid => mb_v0);
-    bmul1 : entity work.complex_mult
+    bmul1 : entity work.dsp_complex_mult
         port map (clk => l_clk, ce => y_v0, a_i => y_i(1), a_q => y_q(1), w_i => wb_i(1), w_q => wb_q(1),
                   y_i => mb_i(1), y_q => mb_q(1), dout_valid => mb_v1);
-    bpoly0 : entity work.polyphase_delay
+    bpoly0 : entity work.dsp_polyphase_delay
         port map (clk => l_clk, ce => pb_ce, phase_sel => pb_p(0), d_i => pb_i(0), d_q => pb_q(0),
                   y_i => ub_i(0), y_q => ub_q(0), dout_valid => ub_v0);
-    bpoly1 : entity work.polyphase_delay
+    bpoly1 : entity work.dsp_polyphase_delay
         port map (clk => l_clk, ce => pb_ce, phase_sel => pb_p(1), d_i => pb_i(1), d_q => pb_q(1),
                   y_i => ub_i(1), y_q => ub_q(1), dout_valid => ub_v1);
-    decv : entity work.decimator
+    decv : entity work.rx_decimator
         generic map (NR => 4)
         port map (clk => l_clk, ce => d_ce, rst => d_rst, d => dv_d, y0 => dv0, y1 => dv1, y2 => dv2,
                   v1 => dv_v1, v2 => dv_v2, dout_valid => dv_ok);
-    decb : entity work.decimator
+    decb : entity work.rx_decimator
         generic map (NR => 2)
         port map (clk => l_clk, ce => d_ce, rst => d_rst, d => db_d, y0 => db0, y1 => db1, y2 => db2,
                   v1 => db_v1, v2 => db_v2, dout_valid => db_ok);
@@ -976,11 +976,11 @@ begin
             end case;
 
             -------------------------------------------------------------------------------------
-            -- Gate. g0 = decimator output: samples and input date; g1, g2: date E of the
+            -- Gate. g0 = rx_decimator output: samples and input date; g1, g2: date E of the
             -- x1 output; g3: comparisons by quarters, candidate elements; g4: 64-bit comparisons;
             -- g5: decisions; g6: effects
             g <= dv_ok & g(1 to 4);
-            -- decimator outputs: stable for 4 cycles, copied without validation (ready from g1 to g4)
+            -- rx_decimator outputs: stable for 4 cycles, copied without validation (ready from g1 to g4)
             o_v0 <= dv0; o_v1 <= dv1; o_v2 <= dv2;
             o_b0 <= db0; o_b1 <= db1; o_b2 <= db2;
             o_ok1 <= dv_v1; o_ok2 <= dv_v2;

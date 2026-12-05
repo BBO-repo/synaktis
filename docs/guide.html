@@ -704,29 +704,29 @@ u-boot-xlnx c4abf69</pre></div>
   <p>Check every HDL source with the Vivado simulator before building. Run the commands from the repository folder, in a terminal where the Vivado environment is loaded (E2); outputs go to <code>build/sim</code> (ignored by git).</p>
   <div class="tbl"><table>
     <tr><th>File</th><th>Role</th><th>Test</th><th>Expected</th></tr>
-    <tr><td><code>hdl/src/fixed_point_pkg.vhd</code></td><td>Arithmetic conventions: widths, rounding, saturation</td><td>Compile only: a package has nothing to simulate on its own, its functions are checked by the testbenches of the blocks that use it</td><td>No <code>ERROR</code></td></tr>
-    <tr><td><code>hdl/src/sine_table_pkg.vhd</code></td><td>4096-point sine table shared by the NCO and the chirp generator</td><td>Compile only: checked by the NCO and chirp testbenches</td><td>No <code>ERROR</code></td></tr>
-    <tr><td><code>hdl/src/half_band_coef_pkg.vhd</code></td><td>Coefficients of the 11-tap half-band filter</td><td>Compile only: checked by the decimator testbench</td><td>No <code>ERROR</code></td></tr>
-    <tr><td><code>hdl/src/polyphase_coef_pkg.vhd</code></td><td>Coefficients of the polyphase fractional-delay filter (64 phases × 16 taps)</td><td>Compile only: checked by the polyphase delay testbench</td><td>No <code>ERROR</code></td></tr>
-    <tr><td><code>hdl/src/fir16_pkg.vhd</code></td><td>Types and accumulator width shared by the 16-tap FIR and the polyphase delay</td><td>Compile only: checked by the polyphase delay testbench</td><td>No <code>ERROR</code></td></tr>
-    <tr><td><code>hdl/src/fir16_shared.vhd</code></td><td>Shared 16-tap FIR on I and Q (8 DSPs, 4 products each per sample)</td><td>Compile only: no testbench of its own, checked by the polyphase delay testbench</td><td>No <code>ERROR</code></td></tr>
-    <tr><td><code>hdl/src/half_band.vhd</code></td><td>Half-band filter stage on one component: 11 coefficients, 1 output for 2 inputs</td><td>Compile only: no testbench of its own, checked by the decimator testbench</td><td>No <code>ERROR</code></td></tr>
-    <tr><td><code>hdl/src/complex_mult.vhd</code><br><code>hdl/testbench/tb_complex_mult.vhd</code></td><td>Complex multiplier a × w (Q1.15 weights)</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=complex_mult n=100625 err_max=0 latency=10</code></td></tr>
-    <tr><td><code>hdl/src/nco.vhd</code><br><code>hdl/testbench/tb_nco.vhd</code></td><td>NCO: 32-bit phase accumulator, cosine and sine from the sine table</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=nco n=102107 err_max=0 latency=4</code></td></tr>
-    <tr><td><code>hdl/src/chirp.vhd</code><br><code>hdl/testbench/tb_chirp.vhd</code></td><td>Chirp generator: quadratic phase, the frequency changes by a constant slope</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=chirp n=120005 err_max=0 latency=4</code></td></tr>
-    <tr><td><code>hdl/src/additive_pilot.vhd</code><br><code>hdl/testbench/tb_additive_pilot.vhd</code></td><td>Additive pilot: adds a low-level pilot to the signal, weighted by a Q1.15 gain</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=additive_pilot n=100243 err_max=0 latency=6</code></td></tr>
-    <tr><td><code>hdl/src/waveform_table.vhd</code><br><code>hdl/testbench/tb_waveform_table.vhd</code></td><td>Waveform table: 64 k-word I/Q BRAM, written then read for both channels at every sample</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=waveform_table n=100006 err_max=0 latency=8</code></td></tr>
-    <tr><td><code>hdl/src/polyphase_delay.vhd</code><br><code>hdl/testbench/tb_polyphase_delay.vhd</code></td><td>Polyphase fractional delay: 64 phases of 16 coefficients, applied by the shared 16-tap FIR</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=polyphase_delay n=102248 err_max=0 latency=16</code></td></tr>
-    <tr><td><code>hdl/src/fir_equalizer.vhd</code><br><code>hdl/testbench/tb_fir_equalizer.vhd</code></td><td>FIR equalizer: complex FIR with 8 coefficients loaded through a port</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=fir_equalizer n=105066 err_max=0 latency=16</code></td></tr>
-    <tr><td><code>hdl/src/decimator.vhd</code><br><code>hdl/testbench/tb_decimator.vhd</code></td><td>RX decimator: two half-band stages in cascade, x1, x2 and x4 outputs presented together</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=decimator n=100399 n_x2=50029 n_x4=24844 skipped_x2=1 skipped_x4=0 err_max=0 latency=32</code></td></tr>
-    <tr><td><code>hdl/src/safety.vhd</code><br><code>hdl/testbench/tb_safety.vhd</code></td><td>Safety: forces the 8 RF outputs to their safe level (l_clk loss, interlock, emergency stop, manual, HPA watchdog)</td><td>Self-checking testbench, no vectors</td><td><code>RESULT: PASS block=safety</code> (l_clk loss declared in about 5 us)</td></tr>
-    <tr><td><code>hdl/src/safety_bd.v</code></td><td>Verilog wrapper of safety for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot safety_bd</code></td></tr>
-    <tr><td><code>hdl/src/timebase.vhd</code><br><code>hdl/testbench/tb_timebase.vhd</code></td><td>Timebase: 64-bit sample counter, PPS, TAI second, evt_in timestamping, event log, MCS gate, board identity (DNA, BUILD_HASH)</td><td>Self-checking testbench, no vectors</td><td><code>RESULT: PASS block=timebase</code></td></tr>
-    <tr><td><code>hdl/src/timebase_bd.v</code></td><td>Verilog wrapper of timebase for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot timebase_bd</code></td></tr>
+    <tr><td><code>hdl/src/dsp_fixed_point_pkg.vhd</code></td><td>Arithmetic conventions: widths, rounding, saturation</td><td>Compile only: a package has nothing to simulate on its own, its functions are checked by the testbenches of the blocks that use it</td><td>No <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/src/tx_sine_table_pkg.vhd</code></td><td>4096-point sine table shared by the NCO and the chirp generator</td><td>Compile only: checked by the NCO and chirp testbenches</td><td>No <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/src/rx_half_band_coef_pkg.vhd</code></td><td>Coefficients of the 11-tap half-band filter</td><td>Compile only: checked by the decimator testbench</td><td>No <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/src/dsp_polyphase_coef_pkg.vhd</code></td><td>Coefficients of the polyphase fractional-delay filter (64 phases × 16 taps)</td><td>Compile only: checked by the polyphase delay testbench</td><td>No <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/src/dsp_fir16_pkg.vhd</code></td><td>Types and accumulator width shared by the 16-tap FIR and the polyphase delay</td><td>Compile only: checked by the polyphase delay testbench</td><td>No <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/src/dsp_fir16_shared.vhd</code></td><td>Shared 16-tap FIR on I and Q (8 DSPs, 4 products each per sample)</td><td>Compile only: no testbench of its own, checked by the polyphase delay testbench</td><td>No <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/src/rx_half_band.vhd</code></td><td>Half-band filter stage on one component: 11 coefficients, 1 output for 2 inputs</td><td>Compile only: no testbench of its own, checked by the decimator testbench</td><td>No <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/src/dsp_complex_mult.vhd</code><br><code>hdl/testbench/tb_dsp_complex_mult.vhd</code></td><td>Complex multiplier a × w (Q1.15 weights)</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=dsp_complex_mult n=100625 err_max=0 latency=10</code></td></tr>
+    <tr><td><code>hdl/src/tx_nco.vhd</code><br><code>hdl/testbench/tb_tx_nco.vhd</code></td><td>NCO: 32-bit phase accumulator, cosine and sine from the sine table</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=tx_nco n=102107 err_max=0 latency=4</code></td></tr>
+    <tr><td><code>hdl/src/tx_chirp.vhd</code><br><code>hdl/testbench/tb_tx_chirp.vhd</code></td><td>Chirp generator: quadratic phase, the frequency changes by a constant slope</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=tx_chirp n=120005 err_max=0 latency=4</code></td></tr>
+    <tr><td><code>hdl/src/tx_additive_pilot.vhd</code><br><code>hdl/testbench/tb_tx_additive_pilot.vhd</code></td><td>Additive pilot: adds a low-level pilot to the signal, weighted by a Q1.15 gain</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=tx_additive_pilot n=100243 err_max=0 latency=6</code></td></tr>
+    <tr><td><code>hdl/src/tx_waveform_table.vhd</code><br><code>hdl/testbench/tb_tx_waveform_table.vhd</code></td><td>Waveform table: 64 k-word I/Q BRAM, written then read for both channels at every sample</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=tx_waveform_table n=100006 err_max=0 latency=8</code></td></tr>
+    <tr><td><code>hdl/src/dsp_polyphase_delay.vhd</code><br><code>hdl/testbench/tb_dsp_polyphase_delay.vhd</code></td><td>Polyphase fractional delay: 64 phases of 16 coefficients, applied by the shared 16-tap FIR</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=dsp_polyphase_delay n=102248 err_max=0 latency=16</code></td></tr>
+    <tr><td><code>hdl/src/dsp_fir_equalizer.vhd</code><br><code>hdl/testbench/tb_dsp_fir_equalizer.vhd</code></td><td>FIR equalizer: complex FIR with 8 coefficients loaded through a port</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=dsp_fir_equalizer n=105066 err_max=0 latency=16</code></td></tr>
+    <tr><td><code>hdl/src/rx_decimator.vhd</code><br><code>hdl/testbench/tb_rx_decimator.vhd</code></td><td>RX decimator: two half-band stages in cascade, x1, x2 and x4 outputs presented together</td><td>Generate the vectors with <code>pc/fixed_point_models.py</code>, then simulate</td><td><code>RESULT: PASS block=rx_decimator n=100399 n_x2=50029 n_x4=24844 skipped_x2=1 skipped_x4=0 err_max=0 latency=32</code></td></tr>
+    <tr><td><code>hdl/src/sys_safety.vhd</code><br><code>hdl/testbench/tb_sys_safety.vhd</code></td><td>Safety: forces the 8 RF outputs to their safe level (l_clk loss, interlock, emergency stop, manual, HPA watchdog)</td><td>Self-checking testbench, no vectors</td><td><code>RESULT: PASS block=sys_safety</code> (l_clk loss declared in about 5 us)</td></tr>
+    <tr><td><code>hdl/src/sys_safety_bd.v</code></td><td>Verilog wrapper of safety for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot sys_safety_bd</code></td></tr>
+    <tr><td><code>hdl/src/sys_timebase.vhd</code><br><code>hdl/testbench/tb_sys_timebase.vhd</code></td><td>Timebase: 64-bit sample counter, PPS, TAI second, evt_in timestamping, event log, MCS gate, board identity (DNA, BUILD_HASH)</td><td>Self-checking testbench, no vectors</td><td><code>RESULT: PASS block=sys_timebase</code></td></tr>
+    <tr><td><code>hdl/src/sys_timebase_bd.v</code></td><td>Verilog wrapper of timebase for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot sys_timebase_bd</code></td></tr>
     <tr><td><code>hdl/src/rx_bf.vhd</code><br><code>hdl/testbench/tb_rx_bf.vhd</code></td><td>RX beam: per-channel correction, local beam, RX windows, x1/x2/x4 decimation, M1/M2/M3 outputs</td><td>Simulate (writes its inputs and outputs), then compare with <code>pc/rx_bf_model.py</code></td><td><code>RESULT: PASS block=rx_bf A=11560 B=10124</code>, then model <code>PASS</code></td></tr>
     <tr><td><code>hdl/src/rx_bf_bd.v</code></td><td>Verilog wrapper of rx_bf for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot rx_bf_bd</code></td></tr>
-    <tr><td><code>hdl/src/wte.vhd</code><br><code>hdl/testbench/tb_wte.vhd</code></td><td>TX waveform engine: burst sequencer, waveform slots, per-channel weight, delays and equalizer, RF outputs, watchdogs</td><td>Simulate (writes its scenario and outputs), then <code>pc/wte_model.py</code> and <code>pc/wte_delay_check.py</code></td><td><code>RESULT: PASS block=wte</code>, then both scripts <code>PASS</code></td></tr>
-    <tr><td><code>hdl/src/wte_bd.v</code></td><td>Verilog wrapper of wte for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot wte_bd</code></td></tr>
+    <tr><td><code>hdl/src/tx_wte.vhd</code><br><code>hdl/testbench/tb_tx_wte.vhd</code></td><td>TX waveform engine: burst sequencer, waveform slots, per-channel weight, delays and equalizer, RF outputs, watchdogs</td><td>Simulate (writes its scenario and outputs), then <code>pc/wte_model.py</code> and <code>pc/wte_delay_check.py</code></td><td><code>RESULT: PASS block=tx_wte</code>, then both scripts <code>PASS</code></td></tr>
+    <tr><td><code>hdl/src/tx_wte_bd.v</code></td><td>Verilog wrapper of wte for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot tx_wte_bd</code></td></tr>
   </table></div>
   <p>Blocks with a testbench need input vectors and expected outputs, produced by the Python model <code>pc/fixed_point_models.py</code> into <code>build/sim</code> before the simulation.</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
@@ -740,108 +740,108 @@ u-boot-xlnx c4abf69</pre></div>
 # they are checked by the testbenches of the blocks that use them
 
 # Arithmetic conventions (widths, rounding, saturation), checked by every block testbench
-(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/src/fixed_point_pkg.vhd)
+(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/src/dsp_fixed_point_pkg.vhd)
 # Sine table, checked by the NCO and chirp testbenches
-(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/src/sine_table_pkg.vhd)
+(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/src/tx_sine_table_pkg.vhd)
 # Half-band filter coefficients, checked by the decimator testbench
-(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/src/half_band_coef_pkg.vhd)
+(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/src/rx_half_band_coef_pkg.vhd)
 # Polyphase fractional-delay filter coefficients, checked by the polyphase delay testbench
-(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/src/polyphase_coef_pkg.vhd)
+(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/src/dsp_polyphase_coef_pkg.vhd)
 # Types and accumulator width of the 16-tap FIR, checked by the polyphase delay testbench
-(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/src/fir16_pkg.vhd)
+(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/src/dsp_fir16_pkg.vhd)
 # Shared 16-tap FIR (block without a testbench of its own), checked by the polyphase delay testbench
-(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/src/fir16_shared.vhd)
+(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/src/dsp_fir16_shared.vhd)
 # Half-band filter stage (block without a testbench of its own), checked by the decimator testbench
-(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/src/half_band.vhd)
+(cd build/sim &amp;&amp; xvhdl --2008 ../../hdl/src/rx_half_band.vhd)
 
 # Complex multiplier: generate input and expected values in Python, then run the VHDL testbench against them
-(.venv/bin/python pc/fixed_point_models.py complex_mult -o build/sim \
+(.venv/bin/python pc/fixed_point_models.py dsp_complex_mult -o build/sim \
   &amp;&amp; cd build/sim \
-  &amp;&amp; xvhdl --2008 ../../hdl/src/complex_mult.vhd ../../hdl/testbench/tb_complex_mult.vhd \
-  &amp;&amp; xelab work.tb_complex_mult -s tb_complex_mult \
-  &amp;&amp; xsim tb_complex_mult -R)
-# Expected: Note: RESULT: PASS block=complex_mult n=100625 err_max=0 latency=10
+  &amp;&amp; xvhdl --2008 ../../hdl/src/dsp_complex_mult.vhd ../../hdl/testbench/tb_dsp_complex_mult.vhd \
+  &amp;&amp; xelab work.tb_dsp_complex_mult -s tb_dsp_complex_mult \
+  &amp;&amp; xsim tb_dsp_complex_mult -R)
+# Expected: Note: RESULT: PASS block=dsp_complex_mult n=100625 err_max=0 latency=10
 # (the xelab warning about LIBRARY_PATH is harmless)
 
 # NCO: generate phase increments and expected cosine/sine in Python, then run the VHDL testbench against them
-(.venv/bin/python pc/fixed_point_models.py nco -o build/sim \
+(.venv/bin/python pc/fixed_point_models.py tx_nco -o build/sim \
   &amp;&amp; cd build/sim \
-  &amp;&amp; xvhdl --2008 ../../hdl/src/nco.vhd ../../hdl/testbench/tb_nco.vhd \
-  &amp;&amp; xelab work.tb_nco -s tb_nco \
-  &amp;&amp; xsim tb_nco -R)
-# Expected: Note: RESULT: PASS block=nco n=102107 err_max=0 latency=4
+  &amp;&amp; xvhdl --2008 ../../hdl/src/tx_nco.vhd ../../hdl/testbench/tb_tx_nco.vhd \
+  &amp;&amp; xelab work.tb_tx_nco -s tb_tx_nco \
+  &amp;&amp; xsim tb_tx_nco -R)
+# Expected: Note: RESULT: PASS block=tx_nco n=102107 err_max=0 latency=4
 
 # Chirp: generate chirp settings and expected I/Q chirp samples in Python, then run the VHDL testbench against them
-(.venv/bin/python pc/fixed_point_models.py chirp -o build/sim \
+(.venv/bin/python pc/fixed_point_models.py tx_chirp -o build/sim \
   &amp;&amp; cd build/sim \
-  &amp;&amp; xvhdl --2008 ../../hdl/src/chirp.vhd ../../hdl/testbench/tb_chirp.vhd \
-  &amp;&amp; xelab work.tb_chirp -s tb_chirp \
-  &amp;&amp; xsim tb_chirp -R)
-# Expected: Note: RESULT: PASS block=chirp n=120005 err_max=0 latency=4
+  &amp;&amp; xvhdl --2008 ../../hdl/src/tx_chirp.vhd ../../hdl/testbench/tb_tx_chirp.vhd \
+  &amp;&amp; xelab work.tb_tx_chirp -s tb_tx_chirp \
+  &amp;&amp; xsim tb_tx_chirp -R)
+# Expected: Note: RESULT: PASS block=tx_chirp n=120005 err_max=0 latency=4
 
 # Additive pilot: generate signal, pilot and gain values and the expected sums in Python, then run the VHDL testbench against them
-(.venv/bin/python pc/fixed_point_models.py additive_pilot -o build/sim \
+(.venv/bin/python pc/fixed_point_models.py tx_additive_pilot -o build/sim \
   &amp;&amp; cd build/sim \
-  &amp;&amp; xvhdl --2008 ../../hdl/src/additive_pilot.vhd ../../hdl/testbench/tb_additive_pilot.vhd \
-  &amp;&amp; xelab work.tb_additive_pilot -s tb_additive_pilot \
-  &amp;&amp; xsim tb_additive_pilot -R)
-# Expected: Note: RESULT: PASS block=additive_pilot n=100243 err_max=0 latency=6
+  &amp;&amp; xvhdl --2008 ../../hdl/src/tx_additive_pilot.vhd ../../hdl/testbench/tb_tx_additive_pilot.vhd \
+  &amp;&amp; xelab work.tb_tx_additive_pilot -s tb_tx_additive_pilot \
+  &amp;&amp; xsim tb_tx_additive_pilot -R)
+# Expected: Note: RESULT: PASS block=tx_additive_pilot n=100243 err_max=0 latency=6
 
 # Waveform table: generate random writes and reads and the expected read values in Python, then run the VHDL testbench against them
-(.venv/bin/python pc/fixed_point_models.py waveform_table -o build/sim \
+(.venv/bin/python pc/fixed_point_models.py tx_waveform_table -o build/sim \
   &amp;&amp; cd build/sim \
-  &amp;&amp; xvhdl --2008 ../../hdl/src/waveform_table.vhd ../../hdl/testbench/tb_waveform_table.vhd \
-  &amp;&amp; xelab work.tb_waveform_table -s tb_waveform_table \
-  &amp;&amp; xsim tb_waveform_table -R)
-# Expected: Note: RESULT: PASS block=waveform_table n=100006 err_max=0 latency=8
+  &amp;&amp; xvhdl --2008 ../../hdl/src/tx_waveform_table.vhd ../../hdl/testbench/tb_tx_waveform_table.vhd \
+  &amp;&amp; xelab work.tb_tx_waveform_table -s tb_tx_waveform_table \
+  &amp;&amp; xsim tb_tx_waveform_table -R)
+# Expected: Note: RESULT: PASS block=tx_waveform_table n=100006 err_max=0 latency=8
 
 # Polyphase delay: generate phases, impulses, DC and noise and the expected delayed samples in Python, then run the VHDL testbench against them
-(.venv/bin/python pc/fixed_point_models.py polyphase_delay -o build/sim \
+(.venv/bin/python pc/fixed_point_models.py dsp_polyphase_delay -o build/sim \
   &amp;&amp; cd build/sim \
-  &amp;&amp; xvhdl --2008 ../../hdl/src/polyphase_delay.vhd ../../hdl/testbench/tb_polyphase_delay.vhd \
-  &amp;&amp; xelab work.tb_polyphase_delay -s tb_polyphase_delay \
-  &amp;&amp; xsim tb_polyphase_delay -R)
-# Expected: Note: RESULT: PASS block=polyphase_delay n=102248 err_max=0 latency=16
+  &amp;&amp; xvhdl --2008 ../../hdl/src/dsp_polyphase_delay.vhd ../../hdl/testbench/tb_dsp_polyphase_delay.vhd \
+  &amp;&amp; xelab work.tb_dsp_polyphase_delay -s tb_dsp_polyphase_delay \
+  &amp;&amp; xsim tb_dsp_polyphase_delay -R)
+# Expected: Note: RESULT: PASS block=dsp_polyphase_delay n=102248 err_max=0 latency=16
 
 # FIR equalizer: generate coefficient loads and samples and the expected filtered samples in Python, then run the VHDL testbench against them
-(.venv/bin/python pc/fixed_point_models.py fir_equalizer -o build/sim \
+(.venv/bin/python pc/fixed_point_models.py dsp_fir_equalizer -o build/sim \
   &amp;&amp; cd build/sim \
-  &amp;&amp; xvhdl --2008 ../../hdl/src/fir_equalizer.vhd ../../hdl/testbench/tb_fir_equalizer.vhd \
-  &amp;&amp; xelab work.tb_fir_equalizer -s tb_fir_equalizer \
-  &amp;&amp; xsim tb_fir_equalizer -R)
-# Expected: Note: RESULT: PASS block=fir_equalizer n=105066 err_max=0 latency=16
+  &amp;&amp; xvhdl --2008 ../../hdl/src/dsp_fir_equalizer.vhd ../../hdl/testbench/tb_dsp_fir_equalizer.vhd \
+  &amp;&amp; xelab work.tb_dsp_fir_equalizer -s tb_dsp_fir_equalizer \
+  &amp;&amp; xsim tb_dsp_fir_equalizer -R)
+# Expected: Note: RESULT: PASS block=dsp_fir_equalizer n=105066 err_max=0 latency=16
 
 # Decimator: generate samples and resets and the expected x1, x2 and x4 outputs in Python, then run the VHDL testbench against them
-(.venv/bin/python pc/fixed_point_models.py decimator -o build/sim \
+(.venv/bin/python pc/fixed_point_models.py rx_decimator -o build/sim \
   &amp;&amp; cd build/sim \
-  &amp;&amp; xvhdl --2008 ../../hdl/src/decimator.vhd ../../hdl/testbench/tb_decimator.vhd \
-  &amp;&amp; xelab work.tb_decimator -s tb_decimator \
-  &amp;&amp; xsim tb_decimator -R)
-# Expected: Note: RESULT: PASS block=decimator n=100399 n_x2=50029 n_x4=24844 skipped_x2=1 skipped_x4=0 err_max=0 latency=32
+  &amp;&amp; xvhdl --2008 ../../hdl/src/rx_decimator.vhd ../../hdl/testbench/tb_rx_decimator.vhd \
+  &amp;&amp; xelab work.tb_rx_decimator -s tb_rx_decimator \
+  &amp;&amp; xsim tb_rx_decimator -R)
+# Expected: Note: RESULT: PASS block=rx_decimator n=100399 n_x2=50029 n_x4=24844 skipped_x2=1 skipped_x4=0 err_max=0 latency=32
 # (skipped_x2=1: the first x2 output is overwritten at start-up, before the first x1 output)
 
 # Safety: self-checking testbench (l_clk loss at 3 frequencies, input filter, interlock, emergency stop), no vectors
 (cd build/sim \
-  &amp;&amp; xvhdl --2008 ../../hdl/src/safety.vhd ../../hdl/testbench/tb_safety.vhd \
-  &amp;&amp; xelab work.tb_safety -s tb_safety \
-  &amp;&amp; xsim tb_safety -R)
+  &amp;&amp; xvhdl --2008 ../../hdl/src/sys_safety.vhd ../../hdl/testbench/tb_sys_safety.vhd \
+  &amp;&amp; xelab work.tb_sys_safety -s tb_sys_safety \
+  &amp;&amp; xsim tb_sys_safety -R)
 # Expected: l_clk loss declared in about 5 us at each period (limit 10 us), causes set in 540 ns after
-# the 500 ns filter, safe level in 30 ns without filter, then: Note: RESULT: PASS block=safety
+# the 500 ns filter, safe level in 30 ns without filter, then: Note: RESULT: PASS block=sys_safety
 
 # Safety block design wrapper (Verilog): compile and elaborate, which checks that every port matches the VHDL entity
-(cd build/sim &amp;&amp; xvlog ../../hdl/src/safety_bd.v &amp;&amp; xelab work.safety_bd -s safety_bd)
-# Expected: Built simulation snapshot safety_bd
+(cd build/sim &amp;&amp; xvlog ../../hdl/src/sys_safety_bd.v &amp;&amp; xelab work.sys_safety_bd -s sys_safety_bd)
+# Expected: Built simulation snapshot sys_safety_bd
 
 # Timebase: self-checking testbench (identity, counter, PPS and period, event log, evt_in, MCS gate, bridge without l_clk), no vectors
 (cd build/sim \
-  &amp;&amp; xvhdl --2008 ../../hdl/src/timebase.vhd ../../hdl/testbench/tb_timebase.vhd \
-  &amp;&amp; xelab work.tb_timebase -s tb_timebase \
-  &amp;&amp; xsim tb_timebase -R)
-# Expected: Note: RESULT: PASS block=timebase
+  &amp;&amp; xvhdl --2008 ../../hdl/src/sys_timebase.vhd ../../hdl/testbench/tb_sys_timebase.vhd \
+  &amp;&amp; xelab work.tb_sys_timebase -s tb_sys_timebase \
+  &amp;&amp; xsim tb_sys_timebase -R)
+# Expected: Note: RESULT: PASS block=sys_timebase
 
 # Timebase block design wrapper (Verilog): compile and elaborate, which checks that every port matches the VHDL entity
-(cd build/sim &amp;&amp; xvlog ../../hdl/src/timebase_bd.v &amp;&amp; xelab work.timebase_bd -s timebase_bd)
-# Expected: Built simulation snapshot timebase_bd
+(cd build/sim &amp;&amp; xvlog ../../hdl/src/sys_timebase_bd.v &amp;&amp; xelab work.sys_timebase_bd -s sys_timebase_bd)
+# Expected: Built simulation snapshot sys_timebase_bd
 
 # RX beam (rx_bf): the VHDL testbench writes its inputs, register writes and outputs to build/sim,
 # then the Python model recomputes the whole chain from the inputs and compares element by element
@@ -857,25 +857,25 @@ u-boot-xlnx c4abf69</pre></div>
 (cd build/sim &amp;&amp; xvlog ../../hdl/src/rx_bf_bd.v &amp;&amp; xelab work.rx_bf_bd -s rx_bf_bd)
 # Expected: Built simulation snapshot rx_bf_bd
 
-# TX waveform engine (wte): the VHDL testbench (with the ADI DAC FIFO util_rfifo from external/adi-hdl)
+# TX Waveform &amp; Timing Engine (tx_wte): the VHDL testbench (with the ADI DAC FIFO util_rfifo from external/adi-hdl)
 # writes its scenario and outputs to build/sim; the Python model checks the bursts sample by sample,
 # then wte_delay_check.py measures the programmed delays and the test equalizer
 (cd build/sim \
   &amp;&amp; xvlog ../../external/adi-hdl/library/common/ad_mem.v ../../external/adi-hdl/library/util_rfifo/util_rfifo.v \
-  &amp;&amp; xvhdl --2008 ../../hdl/src/wte.vhd ../../hdl/testbench/tb_wte.vhd \
-  &amp;&amp; xelab work.tb_wte -s tb_wte \
-  &amp;&amp; xsim tb_wte -R) \
+  &amp;&amp; xvhdl --2008 ../../hdl/src/tx_wte.vhd ../../hdl/testbench/tb_tx_wte.vhd \
+  &amp;&amp; xelab work.tb_tx_wte -s tb_tx_wte \
+  &amp;&amp; xsim tb_tx_wte -R) \
   &amp;&amp; .venv/bin/python pc/wte_model.py build/sim \
   &amp;&amp; .venv/bin/python pc/wte_delay_check.py build/sim
 # Expected: Notes for delays, evt_in delta=1, duty cycle, interlock (safe level in about 21 ns) and l_clk loss
-# (safe level in about 5 us), then: Note: RESULT: PASS block=wte
+# (safe level in about 5 us), then: Note: RESULT: PASS block=tx_wte
 # then, from the model: 12 bursts, 1045 samples sent (expected 1045), TX errors 0, RF errors 0, guard differences 0, PASS
 # then, from the delay check: every delay within 1 % of Ts (largest +0.313 % on 3.7 samples),
 # test equalizer 0.0060 dB and 0.0571 deg from the model, PASS
 
-# TX waveform engine block design wrapper (Verilog): compile and elaborate, which checks that every port matches the VHDL entity
-(cd build/sim &amp;&amp; xvlog ../../hdl/src/wte_bd.v &amp;&amp; xelab work.wte_bd -s wte_bd)
-# Expected: Built simulation snapshot wte_bd
+# TX Waveform &amp; Timing Engine block design wrapper (Verilog): compile and elaborate, which checks that every port matches the VHDL entity
+(cd build/sim &amp;&amp; xvlog ../../hdl/src/tx_wte_bd.v &amp;&amp; xelab work.tx_wte_bd -s tx_wte_bd)
+# Expected: Built simulation snapshot tx_wte_bd
 </pre></div>
   </details>
   <p>To run every test in one go (about 5 minutes), the script <code>scripts/G1_simulate_hdl.sh</code> runs exactly the commands above, in the same order, checks each one against its <em>Expected</em> line and prints a summary:</p>

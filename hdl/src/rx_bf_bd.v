@@ -1,6 +1,6 @@
 // Verilog wrapper of rx_bf for the block design (module reference). The s_axi bus is recognised as an
 // AXI4-Lite interface (16 address bits: 64 KiB, registers and snapshot); l_clk is not declared as a clock
-// interface (same choice as wte_bd).
+// interface (same choice as tx_wte_bd).
 module rx_bf_bd (
   (* X_INTERFACE_IGNORE = "true" *)
   input               l_clk,

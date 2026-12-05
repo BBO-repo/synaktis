@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bit-exact Python model of the WTE, compared with the outputs of the tb_wte testbench.
+"""Bit-exact Python model of the WTE, compared with the outputs of the tb_tx_wte testbench.
 
 Usage: wte_model.py FOLDER
 

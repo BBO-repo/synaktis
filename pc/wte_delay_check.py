@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Delays and equalizer of the WTE in simulation, from the tb_wte testbench.
+"""Delays and equalizer of the WTE in simulation, from the tb_tx_wte testbench.
 
 Usage: wte_delay_check.py FOLDER
 
