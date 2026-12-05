@@ -729,10 +729,11 @@ u-boot-xlnx c4abf69</pre></div>
     <tr><td><code>hdl/wte_bd.v</code></td><td>Verilog wrapper of wte for the block design</td><td>Compile and elaborate (ports match the VHDL entity)</td><td><code>Built simulation snapshot wte_bd</code></td></tr>
   </table></div>
   <p>Blocks with a testbench need input vectors and expected outputs, produced by the Python model <code>pc/fixed_point_models.py</code> into <code>build/sim</code> before the simulation.</p>
-  <p>To run every test in one go, from an empty <code>build/sim</code>, with a summary at the end (about 5 minutes):</p>
+  <p>To run every test in one go (about 5 minutes), the script <code>scripts/G1_simulate_hdl.sh</code> runs exactly the commands below, in the same order, checks each one against its <em>Expected</em> line and prints a summary:</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
-  <div class="code"><pre>scripts/G1_simulate_hdl.sh</pre></div>
-  <p>Expected: one <code>PASS</code> line per step, then <code>G1: 23 passed, 0 failed</code>. The full output of each step is in <code>build/sim/logs/</code>. The commands below do the same step by step, to run a single test or see what each one does.</p>
+  <div class="code"><pre>rm -rf build/sim
+scripts/G1_simulate_hdl.sh</pre></div>
+  <p>Expected: <code>&gt;&gt;&gt; &lt;step&gt;: PASS</code> after each step, then <code>G1: 23 passed, 0 failed</code>. The output of each step is in <code>build/sim/logs/</code>. The commands below are the same, step by step, to run a single test or see what each one does.</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
     <summary>Commands (click to show or hide)</summary>
