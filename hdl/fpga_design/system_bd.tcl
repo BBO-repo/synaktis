@@ -2,7 +2,7 @@
 ## Copyright (C) 2014-2023 Analog Devices, Inc. All rights reserved.
 ### SPDX short identifier: ADIBSD
 ## First part: ADI's projects/fmcomms2/zed/system_bd.tcl (sysid build time frozen at 0).
-## Second part: the SYNAKTIS blocks.
+## Second part: our own blocks of hdl/src (timebase, waveform and timing engine, receive beamformer, safety).
 ###############################################################################
 
 source $ad_hdl_dir/projects/common/zed/zed_system_bd.tcl
@@ -27,7 +27,7 @@ ad_ip_parameter axi_ad9361 CONFIG.ADC_INIT_DELAY 23
 ad_ip_parameter axi_ad9361 CONFIG.TDD_DISABLE 1
 
 ###############################################################################
-## SYNAKTIS blocks. This folder is copied next to ADI's zed/ (external/adi-hdl/projects/fmcomms2/zed_synaktis):
+## Our own blocks of hdl/src. This folder is copied next to ADI's zed/ (external/adi-hdl/projects/fmcomms2/zed_synaktis):
 ## the block sources are taken from hdl/src of the repository, two levels above external/adi-hdl.
 ###############################################################################
 set synaktis_src [file normalize $ad_hdl_dir/../../hdl/src]
