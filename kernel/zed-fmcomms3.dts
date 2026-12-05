@@ -1,0 +1,56 @@
+#include "zynq-zed-adv7511-ad9361-fmcomms2-3.dts"
+
+/ {
+    /* bootargs rewritten by boot.scr (same values, plus the boot set and refclk); kept here for a boot without
+       boot.scr. panic=10: reboot 10 s after a kernel panic (counted by bootcount while a new boot set is tried) */
+    chosen {
+        bootargs = "console=ttyPS0,115200 root=/dev/mmcblk0p2 rw rootwait earlycon uio_pdrv_genirq.of_id=generic-uio panic=10";
+    };
+    /* Buffer of the second DMA (beam), 32 MiB at the top of the DDR, outside the memory of Linux */
+    reserved-memory {
+        #address-cells = <1>;
+        #size-cells = <1>;
+        ranges;
+        rx_bf_buf: rx_bf_buf@1e000000 {
+            reg = <0x1e000000 0x2000000>;
+            no-map;
+        };
+    };
+    timebase@43c00000 {
+        compatible = "generic-uio";
+        reg = <0x43c00000 0x1000>;
+    };
+    wte@43c10000 {
+        compatible = "generic-uio";
+        reg = <0x43c10000 0x1000>;
+    };
+    /* rx_bf (registers and snapshot), second DMA (axi_dmac registers and reserved buffer) */
+    rx_bf@43c20000 {
+        compatible = "generic-uio";
+        reg = <0x43c20000 0x10000>;
+    };
+    rx_bf_dma@7c440000 {
+        compatible = "generic-uio";
+        reg = <0x7c440000 0x1000>, <0x1e000000 0x2000000>;
+    };
+    safety@43c40000 {
+        compatible = "generic-uio";
+        reg = <0x43c40000 0x1000>;
+    };
+};
+
+/* ENSM in FDD driven by pins. Pulse mode: the ENSM changes state only on an ENABLE pulse (GPIO 47, never
+   pulsed for now); TXNRX by pin. Synthesizers always on. */
+&adc0_ad9361 {
+    adi,ensm-enable-pin-pulse-mode-enable;
+    adi,ensm-enable-txnrx-control-enable;
+};
+
+/* "External reference" variant, DTB zed-fmcomms3-extref.dtb compiled with -DSYNAKTIS_EXTREF: the AD9361 takes a
+   40 MHz clock on XTALN (common reference, WP02) instead of its oscillator on the crystal of the FMCOMMS3.
+   Chosen by boot.scr from the U-Boot variable refclk. */
+#ifdef SYNAKTIS_EXTREF
+&adc0_ad9361 {
+    adi,xo-disable-use-ext-refclk-enable;
+};
+#endif
