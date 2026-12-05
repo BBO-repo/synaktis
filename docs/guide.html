@@ -891,6 +891,7 @@ scripts/G1_simulate_hdl.sh</pre></div>
     <tr><th>File</th><th>Role</th><th>Check</th><th>Expected</th></tr>
     <tr><td><code>hdl/fpga_design/system_top.v</code></td><td>Top level: ADI reference top (DDR, MIO, AD9361 LVDS, SPI, GPIO) plus the SYNAKTIS pins (PPS, timestamped inputs, interlock, emergency stop, RF outputs, MCS gate on SYNC_IN)</td><td>Compile only for now; checked by the build</td><td><code>analyzing module system_top</code>, no <code>ERROR</code></td></tr>
     <tr><td><code>hdl/fpga_design/system_top.xdc</code></td><td>SYNAKTIS constraints added to ADI's: pins of the Pmods JB, JC, JD (LVCMOS33), MCS gate delay, clock domain crossings of the AXI bridges (timebase, WTE, rx_bf) and of the safety block</td><td>Checked by the build: no <code>No cells matched</code> warning on these constraints, timing met</td><td>See the build step (to come)</td></tr>
+    <tr><td><code>hdl/fpga_design/system_bd.tcl</code></td><td>Block design: adds the SYNAKTIS blocks to ADI's fmcomms2 design (timebase <code>0x43C00000</code>, WTE <code>0x43C10000</code>, rx_bf <code>0x43C20000</code>, safety <code>0x43C40000</code>, second DMA for the beam <code>0x7C440000</code> on HP3) and rewires the DAC and ADC paths through them</td><td>Checked by the build: the block design validates, the four modules are found from <code>hdl/src</code></td><td>See the build step (to come)</td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
