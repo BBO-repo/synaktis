@@ -963,6 +963,8 @@ cp $FPGA_PROJECT_DIR/synaktis_zed.sdk/system_top.xsa $OUT/
     <tr><td><code>kernel/synaktis.config</code></td><td>Additions to ADI's kernel configuration <code>zynq_xcomm_adv7511_defconfig</code>: generic UIO (user programs access the registers of our own FPGA blocks: timebase, WTE, rx_bf, safety), options required by systemd, file systems and network</td><td>Options found in the final configuration; kernel built</td><td><code>17</code>; <code>zImage</code> of about 8.5 MiB</td></tr>
     <tr><td>(no file: options in the commands)</td><td>U-Boot: AMD's generic Zynq configuration <code>xilinx_zynq_virt_defconfig</code>, plus <code>fpga loadb</code> (loads the bitstream), boot counter (fallback to <code>previous/</code>), ZedBoard device tree; EFI capsule tool disabled (unused, it would need GnuTLS)</td><td>Options found in the final configuration; U-Boot built</td><td>The 4 lines of the options; <code>u-boot.elf</code> of about 1 MiB</td></tr>
     <tr><td><code>boot/fsbl.py</code></td><td>Vitis script: creates a standalone platform from <code>build/fpga/system_top.xsa</code> (first Cortex-A9) in <code>build/vitis_fsbl</code> and builds it; Vitis generates and compiles the FSBL with it</td><td>Run with <code>vitis -s</code></td><td><code>fsbl OK</code>; <code>fsbl.elf</code> of about 570 KiB</td></tr>
+    <tr><td><code>boot/boot.bif</code></td><td>Content of <code>BOOT.BIN</code>: FSBL, then U-Boot</td><td><code>bootgen</code></td><td><code>Bootimage generated successfully</code></td></tr>
+    <tr><td><code>boot/boot.cmd</code></td><td>U-Boot script, turned into <code>boot.scr</code>: creates the U-Boot environment on the first boot, picks the boot set (<code>current/</code> or <code>previous/</code>) and the DTB (<code>refclk</code>), loads the bitstream into the FPGA, then the kernel and the DTB, and starts Linux</td><td><code>mkimage</code></td><td><code>Image Name: SYNAKTIS boot</code>, <code>Script File</code></td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
@@ -1009,7 +1011,15 @@ cp $UBOOT_BUILD_DIR/u-boot.elf build/boot/ &amp;&amp; ls -l build/boot/u-boot.el
 rm -rf build/vitis_fsbl
 vitis -s boot/fsbl.py &gt; build/fsbl.log 2&gt;&amp;1 &amp;&amp; echo "fsbl OK" || tail -20 build/fsbl.log
 cp build/vitis_fsbl/synaktis_platform/export/synaktis_platform/sw/boot/fsbl.elf build/boot/ &amp;&amp; ls -l build/boot/fsbl.elf
-# Expected: fsbl OK (full log in build/fsbl.log), then build/boot/fsbl.elf of about 570 KiB</pre></div>
+# Expected: fsbl OK (full log in build/fsbl.log), then build/boot/fsbl.elf of about 570 KiB
+
+# BOOT.BIN (FSBL + U-Boot) and boot.scr (U-Boot script)
+bootgen -arch zynq -image boot/boot.bif -o build/boot/BOOT.BIN -w on | grep -i "success\|error"
+# Expected: [INFO]   : Bootimage generated successfully
+mkimage -A arm -T script -C none -n "SYNAKTIS boot" -d boot/boot.cmd build/boot/boot.scr | head -2
+# Expected: Image Name:   SYNAKTIS boot, then Created: ...
+ls build/boot
+# Expected: BOOT.BIN boot.scr fsbl.elf u-boot.elf zImage zed-fmcomms3-extref.dtb zed-fmcomms3-xo.dtb (and the two .pre.dts)</pre></div>
   </details>
 </div>
 <div class="step todo-step" data-step="build3">

@@ -1,0 +1,7 @@
+// BOOT.BIN of the ZedBoard: FSBL, then U-Boot (the bitstream is loaded later by boot.scr).
+// usage, from the repository folder: bootgen -arch zynq -image boot/boot.bif -o build/boot/BOOT.BIN -w on
+the_ROM_image:
+{
+    [bootloader] build/boot/fsbl.elf
+    build/boot/u-boot.elf
+}
