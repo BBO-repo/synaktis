@@ -1,6 +1,36 @@
-# SYNAKTIS blocks, added to the ADI block design of fmcomms2 (sourced at the end of ADI's system_bd.tcl).
-# Paths are relative to this file: the block sources are in ../src.
-set synaktis_src [file normalize [file join [file dirname [file normalize [info script]]] .. src]]
+###############################################################################
+## Copyright (C) 2014-2023 Analog Devices, Inc. All rights reserved.
+### SPDX short identifier: ADIBSD
+## First part: ADI's projects/fmcomms2/zed/system_bd.tcl (sysid build time frozen at 0).
+## Second part: the SYNAKTIS blocks.
+###############################################################################
+
+source $ad_hdl_dir/projects/common/zed/zed_system_bd.tcl
+source ../common/fmcomms2_bd.tcl
+source $ad_hdl_dir/projects/scripts/adi_pd.tcl
+
+#system ID
+ad_ip_parameter axi_sysid_0 CONFIG.ROM_ADDR_BITS 9
+ad_ip_parameter rom_sys_0 CONFIG.PATH_TO_FILE "$mem_init_sys_file_path/mem_init_sys.txt"
+ad_ip_parameter rom_sys_0 CONFIG.ROM_ADDR_BITS 9
+
+# ADI writes the build time (clock seconds) into the sysid ROM, which changes the design at every build;
+# frozen at 0 here, so that the same sources and strategy give the same placement
+rename clock _clock_adi
+proc clock {args} { if {$args eq "seconds"} { return 0 }; return [_clock_adi {*}$args] }
+sysid_gen_sys_init_file
+rename clock {}
+rename _clock_adi clock
+
+ad_ip_parameter axi_ad9361 CONFIG.ADC_INIT_DELAY 23
+
+ad_ip_parameter axi_ad9361 CONFIG.TDD_DISABLE 1
+
+###############################################################################
+## SYNAKTIS blocks. This folder is copied next to ADI's zed/ (external/adi-hdl/projects/fmcomms2/zed_synaktis):
+## the block sources are taken from hdl/src of the repository, two levels above external/adi-hdl.
+###############################################################################
+set synaktis_src [file normalize $ad_hdl_dir/../../hdl/src]
 
 # DDS and IQ correction of the ADI DAC core removed (unused: transmission by the WTE or the DMA,
 # DATA_SEL = dma); about 4,500 LUTs, 7,000 registers and 16 DSPs given back to placement, to meet 4 ns

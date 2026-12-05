@@ -890,8 +890,10 @@ scripts/G1_simulate_hdl.sh</pre></div>
   <div class="tbl"><table>
     <tr><th>File</th><th>Role</th><th>Check</th><th>Expected</th></tr>
     <tr><td><code>hdl/fpga_design/system_top.v</code></td><td>Top level: ADI reference top (DDR, MIO, AD9361 LVDS, SPI, GPIO) plus the SYNAKTIS pins (PPS, timestamped inputs, interlock, emergency stop, RF outputs, MCS gate on SYNC_IN)</td><td>Compile only for now; checked by the build</td><td><code>analyzing module system_top</code>, no <code>ERROR</code></td></tr>
-    <tr><td><code>hdl/fpga_design/system_top.xdc</code></td><td>SYNAKTIS constraints added to ADI's: pins of the Pmods JB, JC, JD (LVCMOS33), MCS gate delay, clock domain crossings of the AXI bridges (timebase, WTE, rx_bf) and of the safety block</td><td>Checked by the build: no <code>No cells matched</code> warning on these constraints, timing met</td><td>See the build step (to come)</td></tr>
-    <tr><td><code>hdl/fpga_design/system_bd.tcl</code></td><td>Block design: adds the SYNAKTIS blocks to ADI's fmcomms2 design (timebase <code>0x43C00000</code>, WTE <code>0x43C10000</code>, rx_bf <code>0x43C20000</code>, safety <code>0x43C40000</code>, second DMA for the beam <code>0x7C440000</code> on HP3) and rewires the DAC and ADC paths through them</td><td>Checked by the build: the block design validates, the four modules are found from <code>hdl/src</code></td><td>See the build step (to come)</td></tr>
+    <tr><td><code>hdl/fpga_design/system_top.xdc</code></td><td>SYNAKTIS constraints added to ADI's: pins of the Pmods JB, JC, JD (LVCMOS33), MCS gate delay, clock domain crossings of the AXI bridges (timebase, WTE, rx_bf) and of the safety block</td><td>Checked by the build: no <code>No cells matched</code> warning on these constraints, timing met</td><td>No line printed by the <code>No cells matched</code> check; <code>All user specified timing constraints are met</code></td></tr>
+    <tr><td><code>hdl/fpga_design/system_bd.tcl</code></td><td>Block design: ADI's fmcomms2/zed part (sysid build time frozen at 0), then the SYNAKTIS blocks from <code>hdl/src</code> (timebase <code>0x43C00000</code>, WTE <code>0x43C10000</code>, rx_bf <code>0x43C20000</code>, safety <code>0x43C40000</code>, second DMA for the beam <code>0x7C440000</code> on HP3), with the DAC and ADC paths rewired through them</td><td>Checked by the build</td><td><code>make</code> ends without error</td></tr>
+    <tr><td><code>hdl/fpga_design/system_project.tcl</code>, <code>Makefile</code></td><td>ADI project files of fmcomms2/zed, adapted: project <code>synaktis_zed</code>, SYNAKTIS top and constraints, implementation strategy, dependencies on <code>hdl/src</code></td><td>Checked by the build</td><td><code>make</code> ends without error</td></tr>
+    <tr><td><code>hdl/fpga_design/write_bitstream_hash.tcl</code></td><td>Rewrites the bitstream with BUILD_HASH (hash of the design sources) in USR_ACCESS, read by the timebase at <code>0x60</code>; placement and routing unchanged</td><td>Run after the build</td><td><code>BIT_HASH</code> followed by the hash</td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
@@ -900,7 +902,26 @@ scripts/G1_simulate_hdl.sh</pre></div>
 
 # Top level (ADI reference top plus the SYNAKTIS pins): compile only for now, checked by the build
 (cd build/fpga &amp;&amp; xvlog ../../hdl/fpga_design/system_top.v)
-# Expected: INFO: [VRFC 10-311] analyzing module system_top, no ERROR</pre></div>
+# Expected: INFO: [VRFC 10-311] analyzing module system_top, no ERROR
+
+# ADI project next to ADI's zed/: the fpga_design folder copied into it (dates kept: make rebuilds only if a source changed)
+P=external/adi-hdl/projects/fmcomms2/zed_synaktis
+mkdir -p $P &amp;&amp; cp -p hdl/fpga_design/* $P/
+# Build: ADI IP libraries (first time only), synthesis, implementation, bitstream and XSA (60 to 90 minutes)
+(cd $P &amp;&amp; ADI_IGNORE_VERSION_CHECK=1 make)
+# Expected: ends without error (log in $P/synaktis_zed_vivado.log)
+grep "timing constraints are met" $P/timing_impl.log
+# Expected: All user specified timing constraints are met.
+grep -h "No cells matched" $P/synaktis_zed.runs/*/runme.log | grep system_top.xdc
+# Expected: nothing printed
+
+# BUILD_HASH: first 8 digits of the sha256 of the design sources (hdl/fpga_design and hdl/src)
+HASH=$(sha256sum hdl/fpga_design/* hdl/src/* | sha256sum | cut -c1-8)
+# Bitstream rewritten with BUILD_HASH in USR_ACCESS, and XSA, into build/fpga
+OUT=$PWD/build/fpga
+(cd $P &amp;&amp; vivado -mode batch -nojournal -nolog -source write_bitstream_hash.tcl -tclargs $HASH $OUT/system_top.bit) | grep BIT_HASH
+cp $P/synaktis_zed.sdk/system_top.xsa $OUT/
+# Expected: BIT_HASH &lt;hash&gt; .../build/fpga/system_top.bit</pre></div>
   </details>
 </div>
 <div class="step todo-step" data-step="build2">
