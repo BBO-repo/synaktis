@@ -1262,7 +1262,7 @@ scripts/G5_install_node.sh
   <div class="tbl"><table>
     <tr><th>Step</th><th>Content</th><th>Check</th><th>Expected</th></tr>
     <tr><td>1. FAT partition</td><td><code>BOOT.BIN</code> and <code>boot.scr</code> (G3), boot set <code>current/</code>: bitstream (G2), kernel and DTBs (G3), and <code>manifest.toml</code> written by <code>pc/update_package.py</code> (version of the image, BUILD_HASH, sha256 of the files). No <code>previous/</code> and no U-Boot environment: the first update and the first boot create them</td><td><code>update_package.py check</code></td><td>4 files <code>OK</code>, bit of the manifest = BIT_HASH of G2, <code>check OK</code></td></tr>
-    <tr><td>2. Root file system without identity</td><td>Copy of the root file system of G4 and G5, without SSH host keys, machine-id or Python caches, with the first-boot flag and the version of the image; tools of the build (<code>qemu-arm-static</code>, <code>policy-rc.d</code>) removed</td><td colspan="2">To be written</td></tr>
+    <tr><td>2. Root file system without identity</td><td>Copy of the root file system of G4 and G5, without SSH host keys, machine-id or Python caches, with the first-boot flag and the version of the image; tools of the build (<code>qemu-arm-static</code>, <code>policy-rc.d</code>) removed; list of the Debian packages in <code>build/image/packages.txt</code></td><td>Counts of what must be gone; version and name</td><td>All counts at 0; version of the manifest, <code>node-new</code></td></tr>
     <tr><td>3. Image</td><td>Image file with both partitions, its sha256, copied into <code>/mnt/share/out</code></td><td colspan="2">To be written</td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
@@ -1283,7 +1283,35 @@ python3 pc/update_package.py check $IMAGE_DIR/fat/current
 ls $IMAGE_DIR/fat $IMAGE_DIR/fat/current
 # Expected: the manifest (version node-&lt;date&gt;-&lt;commit&gt;, bit, date, [files]), then the 4 files OK,
 #           bit of the manifest = USR_ACCESS of the bitstream = BIT_HASH of G2, check OK;
-#           BOOT.BIN boot.scr current, then manifest.toml and the 4 files</pre></div>
+#           BOOT.BIN boot.scr current, then manifest.toml and the 4 files
+
+# 2. Root file system without identity: copy of build/rootfs/base (G4, G5), list of its Debian packages
+ROOTFS_BASE=build/rootfs/base
+IMAGE_ROOT=$IMAGE_DIR/root
+IMAGE_VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' $IMAGE_DIR/fat/current/manifest.toml)
+mount | grep build/rootfs                  # must print nothing
+sudo rm -rf $IMAGE_ROOT
+sudo cp -a $ROOTFS_BASE $IMAGE_ROOT
+sudo chroot $IMAGE_ROOT dpkg-query -W -f '${Package} ${Version}\n' &gt; $IMAGE_DIR/packages.txt
+# No identity: empty machine-id, no SSH host keys (made in the VM by the package install), no random seed, logs or
+# history; Python caches of the tests of G5 removed
+sudo truncate -s 0 $IMAGE_ROOT/etc/machine-id
+sudo sh -c "rm -f $IMAGE_ROOT/etc/ssh/ssh_host_* $IMAGE_ROOT/var/lib/systemd/random-seed $IMAGE_ROOT/root/.bash_history; \
+  rm -rf $IMAGE_ROOT/var/log/journal/* $IMAGE_ROOT/var/cache/apt/*.bin $IMAGE_ROOT/tmp/*"
+sudo find $IMAGE_ROOT/opt/node -name __pycache__ -prune -exec rm -rf {} +
+# First-boot flag and version of the image (read by node_firstboot.py and noded)
+sudo touch $IMAGE_ROOT/etc/node/first-boot
+echo "$IMAGE_VERSION" | sudo tee $IMAGE_ROOT/etc/node/image &gt; /dev/null
+# Tools of the build removed: ARM emulator, ban on starting services
+sudo rm -f $IMAGE_ROOT/usr/bin/qemu-arm-static $IMAGE_ROOT/usr/sbin/policy-rc.d
+# Checks
+echo "host keys: $(ls $IMAGE_ROOT/etc/ssh | grep -c ssh_host_), machine-id: $(stat -c %s $IMAGE_ROOT/etc/machine-id) bytes," \
+  "caches: $(sudo find $IMAGE_ROOT/opt/node -name __pycache__ | wc -l), qemu: $(ls $IMAGE_ROOT/usr/bin | grep -c qemu)," \
+  "SSH keys of root: $(sudo ls -A $IMAGE_ROOT/root | grep -c .ssh), fixed addresses: $(grep -rlE '^\s*(Address|Gateway)=' $IMAGE_ROOT/etc/systemd/network | wc -l)"
+cat $IMAGE_ROOT/etc/node/image $IMAGE_ROOT/etc/hostname; ls $IMAGE_ROOT/etc/node; wc -l &lt; $IMAGE_DIR/packages.txt
+# Expected: host keys: 0, machine-id: 0 bytes, caches: 0, qemu: 0, SSH keys of root: 0, fixed addresses: 0
+#           node-&lt;date&gt;-&lt;commit&gt; (as in the manifest), node-new; cal_rx.toml first-boot image noded.toml;
+#           about 220 (Debian packages)</pre></div>
   </details>
 </div>
 
