@@ -1129,6 +1129,7 @@ scripts/G4_build_rootfs.sh
     <tr><th>File</th><th>Role</th><th>Check</th><th>Expected</th></tr>
     <tr><td><code>node/identity.py</code></td><td>Board identity: Zynq DNA and BUILD_HASH read in the timebase; host name <code>node-&lt;h&gt;</code> and MAC <code>02:5a:&lt;h&gt;</code> derived from the DNA</td><td><code>compute</code> on a test DNA; <code>read</code> off the board</td><td><code>node-0e59f38f 02:5a:0e:59:f3:8f</code>; <code>no UIO device named timebase</code></td></tr>
     <tr><td><code>node/sys_timebase.py</code></td><td>Timebase registers (ID <code>0x54420103</code>): counter, PPS and period, TAI arming, event log, evt_in edges, MCS gate; status, log and test commands</td><td>Decoding of a test log entry; <code>status</code> off the board</td><td><code>timebase PPS_LOST error code=0x81 arg=3</code>; <code>no UIO device named timebase</code></td></tr>
+    <tr><td><code>node/sys_safety.py</code></td><td>Safety registers (ID <code>0x53460101</code>): safe levels, interlock, emergency stop, HPA watchdog, loss of l_clk, input filter; status, clear and test commands</td><td>Decoding of a test SAFETY_STATUS; <code>status</code> off the board</td><td><code>latched ILK 1, ESTOP 0, HPA_WDG 0, LCLK 1</code>; <code>no UIO device named safety</code></td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
@@ -1148,7 +1149,15 @@ sudo install -D -m 644 node/sys_timebase.py $ROOTFS_BASE/opt/node/sys_timebase.p
 $IN_ROOTFS python3 -c "import sys; sys.path.insert(0, '/opt/node'); import sys_timebase as t; print(t.decode_entry(122880000, 0x00810003, 61440000))"
 # Expected:            122880000       2.000000 s timebase PPS_LOST      error code=0x81 arg=3
 $IN_ROOTFS python3 /opt/node/sys_timebase.py status
-# Expected, off the board: sys_timebase: no UIO device named timebase</pre></div>
+# Expected, off the board: sys_timebase: no UIO device named timebase
+
+# Safety registers: decoding of a test SAFETY_STATUS (state at start-up: ILK and LCLK latched), then status off the board
+sudo install -D -m 644 node/sys_safety.py $ROOTFS_BASE/opt/node/sys_safety.py
+$IN_ROOTFS python3 -c "import sys; sys.path.insert(0, '/opt/node'); import sys_safety as s; print(s.decode_status(0x9B))"
+# Expected: 0x0000009B: inputs ilk_ok 1, estop_n 1, gpi_spare 0, l_clk present; latched ILK 1, ESTOP 0, HPA_WDG 0,
+#           LCLK 1; manual 0, forced 0, HPA armed 0; outputs 0x00, JD readback 0x00     (on one line)
+$IN_ROOTFS python3 /opt/node/sys_safety.py status
+# Expected, off the board: sys_safety: no UIO device named safety</pre></div>
   </details>
 </div>
 <div class="step todo-step" data-step="build5">
