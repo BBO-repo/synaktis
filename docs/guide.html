@@ -1122,7 +1122,7 @@ scripts/G4_build_rootfs.sh
 </div>
 
 <div class="step" data-step="build4">
-  <div class="step-head"><h3><span class="num">G5</span>Port and install the node software</h3><span class="badge draft">draft</span></div>
+  <div class="step-head"><h3><span class="num">G5</span>Install the node software</h3><span class="badge ready">ready</span></div>
   <p>The software that runs on the board, in <code>node/</code> of the repository, one folder per place of installation in the root file system: <code>node/python/</code> → <code>/opt/node</code> (all the modules, side by side: they import each other by name), <code>node/config/</code> → <code>/etc/node</code>, <code>node/systemd/</code> → <code>/etc/systemd/system</code>. It covers register access to our own FPGA blocks (timebase, WTE, rx_bf, safety), AD9361 control, node identity derived from the Zynq DNA, update and rollback, and the node service (ZeroMQ) driven by the PC. Each file is checked in the VM (Python compilation, imports, off-board modes); the board test comes in part H.</p>
   <p>Each file is installed in the root file system of G4, then checked with the Python of the board (Debian 13, run through <code>qemu-arm-static</code>).</p>
   <div class="tbl"><table>
@@ -1138,7 +1138,7 @@ scripts/G4_build_rootfs.sh
     <tr><td><code>node/python/node_firstboot.py</code></td><td>Run at each boot, before the network. First boot: host name <code>node-&lt;h&gt;</code> and MAC <code>02:5a:&lt;h&gt;</code> from the Zynq DNA, new SSH host keys and machine-id, root partition grown to the SD card. Next boots: identity redone only if the SD card moved to another board. Each boot: <code>authorized_keys</code> at the root of the BOOT partition (public keys copied there from the PC) installed for root, the first SSH access (no key in the image)</td><td>Run in a test tree with a given DNA: first boot, then next boot</td><td><code>node-0e59f38f</code>, <code>MACAddress=02:5a:0e:59:f3:8f</code>, key installed (700 / 600); then <code>identity unchanged</code></td></tr>
     <tr><td><code>node/python/noded.py</code><br><code>node/config/noded.toml</code></td><td>The node service, driven by the PC over ZeroMQ (commands on port 5555, telemetry and log on 5556, RX windows on 5557; announced over mDNS as <code>_rfnode._tcp</code>): state machine from BOOT to READY (radio, PPS and TAI time, safety, calibration), plans of bursts and RX windows, dated coefficients, VITA-49 stream, faults to SAFE, updates. Uses all the modules above. Configuration installed as <code>/etc/node/noded.toml</code>. A simulated board to test it off the board is kept in <code>tests/node_sim/</code>, for the test section (later)</td><td>Import of the service and of all its modules (ZeroMQ, numpy) by the Python of the board</td><td><code>usage: noded.py [-h] [--config CONFIG]</code></td></tr>
     <tr><td><code>node/systemd/node-firstboot.service</code><br><code>node/systemd/noded.service</code><br><code>node/systemd/node-update-guard.service</code><br><code>node/systemd/node-update-guard.timer</code><br><code>node/config/cal_rx.toml</code></td><td>Services started at boot: <code>node-firstboot</code> (identity and SSH key, before the network), <code>noded</code> (the node service, restarted if it stops), <code>node-update-guard</code> (10 min after the boot, reboots a board still on the trial of an update, if <code>noded</code> could not confirm it). <code>cal_rx.toml</code>: per-channel RX correction loaded into rx_bf, neutral by default (each board gets its own values from its RX calibration)</td><td>Services enabled in the root file system</td><td>3 <code>Created symlink</code> lines, then <code>enabled</code> 3 times</td></tr>
-    <tr><td><code>pc/update_package.py</code></td><td>Runs on the PC. Builds a boot set (<code>manifest</code>: <code>manifest.toml</code> with the version, the BUILD_HASH read in the bitstream and the sha256 of the 4 files; used by G6 for <code>current/</code>) and an update package (<code>package</code>: tar sent to a node by the PC). For the tests: <code>faulty</code> (package whose bitstream or DTBs are spoilt, to check the rollback) and <code>check</code></td><td>Package of the files of G2 and G3, checked by the tool, then by <code>node_update.py</code> with the Python of the board</td><td><code>check OK</code>, bit of the manifest = BIT_HASH of G2; <code>accepted</code></td></tr>
+    <tr><td><code>pc/update_package.py</code></td><td>Runs on the PC. Builds a boot set (<code>manifest</code>: <code>manifest.toml</code> with the version, the BUILD_HASH read in the bitstream and the sha256 of the 4 files; used by G6 for <code>current/</code>) and an update package (<code>package</code>: tar sent to a node by the PC). For the tests: <code>faulty</code> (package whose bitstream or DTBs are spoilt, to check the rollback) and <code>check</code></td><td>Checked in G6, where it writes and checks the manifest of <code>current/</code>; the update procedure (<code>package</code>, then sent by the PC) comes with the use of the nodes (part I)</td><td>—</td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
@@ -1241,23 +1241,7 @@ sudo mount -t proc proc $ROOTFS_BASE/proc
 $IN_ROOTFS systemctl enable node-firstboot.service noded.service node-update-guard.timer
 $IN_ROOTFS systemctl is-enabled node-firstboot.service noded.service node-update-guard.timer
 sudo umount $ROOTFS_BASE/proc
-# Expected: 3 Created symlink lines (multi-user.target.wants, timers.target.wants), then enabled 3 times
-
-# Update package (PC tool) made of the files of G2 and G3, checked by the tool, then by node_update.py with the
-# Python of the board (copied into the root file system for the check, then removed)
-mkdir -p build/update/set
-cp build/fpga/system_top.bit build/boot/zImage build/boot/zed-fmcomms3-xo.dtb build/boot/zed-fmcomms3-extref.dtb \
-  build/update/set/
-python3 pc/update_package.py package build/update/set -o build/update/node-update.tar
-python3 pc/update_package.py check build/update/node-update.tar
-# Expected: the manifest, the tar (about 11 MB, its sha256), then the 4 files OK,
-#           bit of the manifest = USR_ACCESS of the bitstream = BIT_HASH of G2, then check OK
-sudo cp build/update/node-update.tar $ROOTFS_BASE/tmp/
-$IN_ROOTFS python3 -c "import sys, hashlib; sys.path.insert(0, '/opt/node'); import node_update as u
-d = open('/tmp/node-update.tar', 'rb').read(); m, c = u.check_package(d, hashlib.sha256(d).hexdigest())
-print('accepted:', m['version'], m['bit'])"
-sudo rm $ROOTFS_BASE/tmp/node-update.tar
-# Expected: accepted: &lt;BIT_HASH&gt;-&lt;date&gt; &lt;BIT_HASH&gt;</pre></div>
+# Expected: 3 Created symlink lines (multi-user.target.wants, timers.target.wants), then enabled 3 times</pre></div>
   </details>
 </div>
 <div class="step todo-step" data-step="build5">
