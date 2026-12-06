@@ -1344,6 +1344,10 @@ cp $IMAGE_FILE $IMAGE_FILE.sha256 /mnt/share/out/
 ls -l /mnt/share/out
 # Expected: node-&lt;date&gt;-&lt;commit&gt;.img (3 221 225 472 bytes) and its .sha256</pre></div>
   <p>If a command of step 3 fails half-way, release the image before trying again: <code>sudo umount build/image/mnt_boot build/image/mnt_root; sudo losetup -D</code> (<code>losetup -a</code> then lists nothing). The files under <code>build/image/root</code> belong to root: remove them with <code>sudo rm -rf build/image</code>, after checking that nothing is mounted inside (<code>mount | grep build/image</code> prints nothing).</p>
+  <p>To assemble the image in one go (2 to 5 minutes), the script <code>scripts/G6_build_image.sh</code> runs exactly the commands above, in the same order, checks each part against its <em>Expected</em> lines and prints a summary (<code>--quiet</code>: one PASS / FAIL line per part). It asks for the sudo password at the start, needs G2 to G5 and the shared folder, and always releases the mounts and the loop device of the image, even if it is interrupted. It can be run again: <code>build/image</code> is redone, and a new image (new date or commit) is added to <code>/mnt/share/out</code>:</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>scripts/G6_build_image.sh --quiet
+# Expected, at the end: G6: 4 passed, 0 failed</pre></div>
   </details>
 </div>
 
