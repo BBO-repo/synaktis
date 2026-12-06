@@ -1134,6 +1134,7 @@ scripts/G4_build_rootfs.sh
     <tr><td><code>node/tx_wte.py</code></td><td>TX Waveform &amp; Timing Engine registers (ID <code>0x57540300</code>): burst descriptors, tables, slots, channel sets, equalizers, RF outputs; plan loading (<code>plan.toml</code>). Test commands: <code>plan</code> runs a plan and captures the RX window; <code>continuous</code> chains bursts without a gap (10 s) and checks that no pulse is lost or late (PASS / FAIL, CPU load); <code>modes</code> switches at random between TX+RX, TX and RX, with a reference phase measurement after each change (phase stability, analysed on the PC); <code>cross</code> sends a chirp on TX1 and TX2 and captures both RX, with direct then crossed cables (delay and phase of each channel, analysed on the PC)</td><td>Words of a test channel set (weights, delay 3.7 samples); <code>status</code> off the board (also checks the import of <code>sys_timebase</code>)</td><td><code>40000000 00000000 00004000 00002D03</code>; <code>no UIO device named wte</code></td></tr>
     <tr><td><code>node/rx_bf.py</code></td><td>Local RX beam registers (ID <code>0x52420100</code>): per-channel correction (CAL), beam sets, RX equalizers, RX windows (M1 beam, M2 two channels, M3 both, decimation ×1/×2/×4), second DMA, snapshot. Test commands: <code>capture</code> opens the windows of a plan (with an optional WTE emission) and captures both DMAs (beam against recomputed beam, RX1 / RX2 correction, overflows); <code>stream</code> chains continuous windows for S seconds and sends them to the PC as VITA-49 packets (rates, overflows, header errors)</td><td>Words of a test beam set (weights, delays 2.5 and 17.3 samples, carrier rotation); <code>status</code> off the board (also checks the imports from <code>sys_timebase</code>)</td><td><code>6ED93FFF 00002002 D753B02B 00001311</code>; <code>no UIO device named rx_bf</code></td></tr>
     <tr><td><code>node/ad9361_config.py</code></td><td>AD9361 settings from a <code>params.toml</code> (RX and TX LOs, sample rate, RF bandwidth, ports, RX gains, TX attenuations), validated in full before any access to the radio, then applied and read back from the driver (<code>--set</code>; also used by the node service). Test without option: sends a <code>.iq</code> file in a loop on TX1 / TX2 and captures RX1 + RX2, TX cabled to RX (end-to-end test of the radio chain, analysed on the PC)</td><td><code>--check</code> of an empty file (schema check, no radio needed)</td><td><code>missing section: [radio]</code>, exit code 2</td></tr>
+    <tr><td><code>node/node_update.py</code></td><td>Boot sets and updates, imported by the node service: installs an update package into <code>current/</code> of the FAT partition (sha256 and manifest checked before any write, files read back), the old set going to <code>previous/</code>; U-Boot then counts the boots of the trial, and after 3 failed boots starts <code>previous/</code> again (<code>bootset</code>, <code>node.bootset</code>, G3). At boot: confirmation of the trial, or rollback (<code>current/</code> moved to <code>failed/</code>). Also sets the reference clock variant (<code>refclk</code>: xo or extref)</td><td>Refusal of a package with a wrong sha256, then of a package that is not a tar</td><td><code>SHA256 …</code>; <code>PACKAGE unreadable tar …</code></td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
@@ -1188,7 +1189,16 @@ $IN_ROOTFS python3 /opt/node/rx_bf.py status
 sudo install -D -m 644 node/ad9361_config.py $ROOTFS_BASE/opt/node/ad9361_config.py
 $IN_ROOTFS python3 /opt/node/ad9361_config.py /dev/null --check; echo "exit code $?"
 # Expected: ad9361_config: /dev/null: missing section: [radio]
-#           exit code 2</pre></div>
+#           exit code 2
+
+# Updates: a package with a wrong sha256, then a package that is not a tar, are refused before any write
+sudo install -D -m 644 node/node_update.py $ROOTFS_BASE/opt/node/node_update.py
+$IN_ROOTFS python3 -c "import sys, hashlib; sys.path.insert(0, '/opt/node'); import node_update as u
+for data, sha in ((b'x', '0' * 64), (b'x', hashlib.sha256(b'x').hexdigest())):
+    try: u.check_package(data, sha)
+    except u.UpdateError as e: print(e.code, e)"
+# Expected: SHA256 sha256 of the package 2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881, expected 0000…
+#           PACKAGE unreadable tar: …</pre></div>
   </details>
 </div>
 <div class="step todo-step" data-step="build5">
