@@ -1130,6 +1130,7 @@ scripts/G4_build_rootfs.sh
     <tr><td><code>node/identity.py</code></td><td>Board identity: Zynq DNA and BUILD_HASH read in the timebase; host name <code>node-&lt;h&gt;</code> and MAC <code>02:5a:&lt;h&gt;</code> derived from the DNA</td><td><code>compute</code> on a test DNA; <code>read</code> off the board</td><td><code>node-0e59f38f 02:5a:0e:59:f3:8f</code>; <code>no UIO device named timebase</code></td></tr>
     <tr><td><code>node/sys_timebase.py</code></td><td>Timebase registers (ID <code>0x54420103</code>): counter, PPS and period, TAI arming, event log, evt_in edges, MCS gate; status, log and test commands</td><td>Decoding of a test log entry; <code>status</code> off the board</td><td><code>timebase PPS_LOST error code=0x81 arg=3</code>; <code>no UIO device named timebase</code></td></tr>
     <tr><td><code>node/sys_safety.py</code></td><td>Safety registers (ID <code>0x53460101</code>): safe levels, interlock, emergency stop, HPA watchdog, loss of l_clk, input filter; status, clear and test commands</td><td>Decoding of a test SAFETY_STATUS; <code>status</code> off the board</td><td><code>latched ILK 1, ESTOP 0, HPA_WDG 0, LCLK 1</code>; <code>no UIO device named safety</code></td></tr>
+    <tr><td><code>node/ad9361_ensm.py</code></td><td>AD9361 ENSM in pin-controlled FDD: pulse on ENABLE (PS GPIO, EMIO 47) when the driver leaves it in ALERT, once after each boot</td><td>GPIO ioctl numbers computed by the Python of the board (32-bit ARM structure sizes); run off the board</td><td><code>0x8044B401 0xC100B405 0xC250B407 0xC010B40F</code>; <code>zynq_gpio chip or line not found</code></td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
@@ -1157,7 +1158,14 @@ $IN_ROOTFS python3 -c "import sys; sys.path.insert(0, '/opt/node'); import sys_s
 # Expected: 0x0000009B: inputs ilk_ok 1, estop_n 1, gpi_spare 0, l_clk present; latched ILK 1, ESTOP 0, HPA_WDG 0,
 #           LCLK 1; manual 0, forced 0, HPA armed 0; outputs 0x00, JD readback 0x00     (on one line)
 $IN_ROOTFS python3 /opt/node/sys_safety.py status
-# Expected, off the board: sys_safety: no UIO device named safety</pre></div>
+# Expected, off the board: sys_safety: no UIO device named safety
+
+# AD9361 ENSM: GPIO ioctl numbers (they hold the structure sizes, which must match the kernel's), then a run off the board
+sudo install -D -m 644 node/ad9361_ensm.py $ROOTFS_BASE/opt/node/ad9361_ensm.py
+$IN_ROOTFS python3 -c "import sys; sys.path.insert(0, '/opt/node'); import ad9361_ensm as e; print(' '.join(f'0x{x:08X}' for x in (e.GET_CHIPINFO, e.GET_LINEINFO, e.GET_LINE, e.SET_VALUES)))"
+# Expected: 0x8044B401 0xC100B405 0xC250B407 0xC010B40F
+$IN_ROOTFS python3 /opt/node/ad9361_ensm.py
+# Expected, off the board: ad9361_ensm: zynq_gpio chip or line not found</pre></div>
   </details>
 </div>
 <div class="step todo-step" data-step="build5">
