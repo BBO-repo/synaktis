@@ -1247,7 +1247,8 @@ sudo umount $ROOTFS_BASE/proc
   <span class="where lin">Ubuntu VM · Terminal</span>
   <div class="code"><pre>ROOTFS_BASE=build/rootfs/base
 mount | grep build/rootfs      # must print nothing
-# Node software of G5: modules, configuration, services and their links (nothing else of the root file system)
+# Remove the previous node software in case it exists (G5 already run): modules, configuration, services and their
+# links (nothing else of the root file system)
 sudo rm -rf $ROOTFS_BASE/opt/node $ROOTFS_BASE/etc/node
 sudo rm -f $ROOTFS_BASE/etc/systemd/system/{node-firstboot.service,noded.service,node-update-guard.service,node-update-guard.timer} \
   $ROOTFS_BASE/etc/systemd/system/multi-user.target.wants/{node-firstboot.service,noded.service} \
@@ -1255,8 +1256,35 @@ sudo rm -f $ROOTFS_BASE/etc/systemd/system/{node-firstboot.service,noded.service
 scripts/G5_install_node.sh
 # Expected, at the end: G5: 11 passed, 0 failed</pre></div>
 </div>
-<div class="step todo-step" data-step="build5">
-  <div class="step-head"><h3><span class="num">G6</span>Assemble the SD card image into <code>/mnt/share/out</code></h3><span class="badge todo">to be written</span></div>
+<div class="step" data-step="build5">
+  <div class="step-head"><h3><span class="num">G6</span>Assemble the SD card image into <code>/mnt/share/out</code></h3><span class="badge draft">draft</span></div>
+  <p>One image for all the boards: it carries no identity. At its first boot, each board takes its name and MAC from its Zynq DNA, creates its own SSH host keys and grows the root partition to the size of its SD card (<code>node_firstboot.py</code>, G5). The SD card has two partitions: a FAT partition of 256 MiB named <code>BOOT</code> (mounted on <code>/boot</code>) and an ext4 partition with the root file system. Work folder: <code>build/image</code>; the files of the root file system copy belong to root.</p>
+  <div class="tbl"><table>
+    <tr><th>Step</th><th>Content</th><th>Check</th><th>Expected</th></tr>
+    <tr><td>1. FAT partition</td><td><code>BOOT.BIN</code> and <code>boot.scr</code> (G3), boot set <code>current/</code>: bitstream (G2), kernel and DTBs (G3), and <code>manifest.toml</code> written by <code>pc/update_package.py</code> (version of the image, BUILD_HASH, sha256 of the files). No <code>previous/</code> and no U-Boot environment: the first update and the first boot create them</td><td><code>update_package.py check</code></td><td>4 files <code>OK</code>, bit of the manifest = BIT_HASH of G2, <code>check OK</code></td></tr>
+    <tr><td>2. Root file system without identity</td><td>Copy of the root file system of G4 and G5, without SSH host keys, machine-id or Python caches, with the first-boot flag and the version of the image; tools of the build (<code>qemu-arm-static</code>, <code>policy-rc.d</code>) removed</td><td colspan="2">To be written</td></tr>
+    <tr><td>3. Image</td><td>Image file with both partitions, its sha256, copied into <code>/mnt/share/out</code></td><td colspan="2">To be written</td></tr>
+  </table></div>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <details class="fold">
+    <summary>Commands (click to show or hide)</summary>
+    <div class="code"><pre>IMAGE_DIR=build/image
+
+# 1. FAT partition: BOOT.BIN, boot.scr and the boot set current/ with its manifest; version of the image:
+#    node-&lt;UTC date&gt;-&lt;commit of the repository&gt;
+IMAGE_VERSION=node-$(date -u +%Y%m%d)-$(git rev-parse --short=8 HEAD)
+rm -rf $IMAGE_DIR/fat
+mkdir -p $IMAGE_DIR/fat/current
+cp build/boot/BOOT.BIN build/boot/boot.scr $IMAGE_DIR/fat/
+cp build/fpga/system_top.bit build/boot/zImage build/boot/zed-fmcomms3-xo.dtb build/boot/zed-fmcomms3-extref.dtb \
+  $IMAGE_DIR/fat/current/
+python3 pc/update_package.py manifest $IMAGE_DIR/fat/current --version $IMAGE_VERSION
+python3 pc/update_package.py check $IMAGE_DIR/fat/current
+ls $IMAGE_DIR/fat $IMAGE_DIR/fat/current
+# Expected: the manifest (version node-&lt;date&gt;-&lt;commit&gt;, bit, date, [files]), then the 4 files OK,
+#           bit of the manifest = USR_ACCESS of the bitstream = BIT_HASH of G2, check OK;
+#           BOOT.BIN boot.scr current, then manifest.toml and the 4 files</pre></div>
+  </details>
 </div>
 
 <!-- ============================ PART H ============================ -->
