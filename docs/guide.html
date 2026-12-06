@@ -1128,6 +1128,7 @@ scripts/G4_build_rootfs.sh
   <div class="tbl"><table>
     <tr><th>File</th><th>Role</th><th>Check</th><th>Expected</th></tr>
     <tr><td><code>node/identity.py</code></td><td>Board identity: Zynq DNA and BUILD_HASH read in the timebase; host name <code>node-&lt;h&gt;</code> and MAC <code>02:5a:&lt;h&gt;</code> derived from the DNA</td><td><code>compute</code> on a test DNA; <code>read</code> off the board</td><td><code>node-0e59f38f 02:5a:0e:59:f3:8f</code>; <code>no UIO device named timebase</code></td></tr>
+    <tr><td><code>node/sys_timebase.py</code></td><td>Timebase registers (ID <code>0x54420103</code>): counter, PPS and period, TAI arming, event log, evt_in edges, MCS gate; status, log and test commands</td><td>Decoding of a test log entry; <code>status</code> off the board</td><td><code>timebase PPS_LOST error code=0x81 arg=3</code>; <code>no UIO device named timebase</code></td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
@@ -1140,7 +1141,14 @@ sudo install -D -m 644 node/identity.py $ROOTFS_BASE/opt/node/identity.py
 $IN_ROOTFS python3 /opt/node/identity.py compute 1f2e3d4c5b6a798
 # Expected: DNA 1f2e3d4c5b6a798: node-0e59f38f 02:5a:0e:59:f3:8f
 $IN_ROOTFS python3 /opt/node/identity.py read
-# Expected, off the board: identity: no UIO device named timebase</pre></div>
+# Expected, off the board: identity: no UIO device named timebase
+
+# Timebase registers: decoding of a test log entry (PPS lost, 2 s at 61.44 MHz), then status off the board
+sudo install -D -m 644 node/sys_timebase.py $ROOTFS_BASE/opt/node/sys_timebase.py
+$IN_ROOTFS python3 -c "import sys; sys.path.insert(0, '/opt/node'); import sys_timebase as t; print(t.decode_entry(122880000, 0x00810003, 61440000))"
+# Expected:            122880000       2.000000 s timebase PPS_LOST      error code=0x81 arg=3
+$IN_ROOTFS python3 /opt/node/sys_timebase.py status
+# Expected, off the board: sys_timebase: no UIO device named timebase</pre></div>
   </details>
 </div>
 <div class="step todo-step" data-step="build5">
