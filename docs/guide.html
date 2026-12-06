@@ -1026,8 +1026,57 @@ ls build/boot
   <div class="code"><pre>scripts/G3_build_boot.sh
 # Expected, at the end: G3: 5 passed, 0 failed</pre></div>
 </div>
-<div class="step todo-step" data-step="build3">
-  <div class="step-head"><h3><span class="num">G4</span>Build the root file system and the SD card image into <code>/mnt/share/out</code></h3><span class="badge todo">to be written</span></div>
+<div class="step" data-step="build3">
+  <div class="step-head"><h3><span class="num">G4</span>Build the root file system and the SD card image into <code>/mnt/share/out</code></h3><span class="badge draft">draft</span></div>
+  <p>The root file system is a Debian 13 (<code>trixie</code>) for 32-bit ARM (<code>armhf</code>), built with <code>debootstrap</code>; the ARM programs run in the VM through <code>qemu-arm-static</code>. Run the commands from the repository folder. The files under <code>build/rootfs</code> belong to root: remove them with <code>sudo rm -rf build/rootfs</code>, after checking that nothing is mounted inside (<code>mount | grep build/rootfs</code> prints nothing).</p>
+  <div class="tbl"><table>
+    <tr><th>Part</th><th>Role</th><th>Check</th><th>Expected</th></tr>
+    <tr><td>Debian archive keys</td><td>Ubuntu 22.04 has no keys for Debian 13: the <code>debian-archive-keyring</code> package of Debian 13 is downloaded, checked against its SHA-256, and unpacked into <code>build/rootfs/keyring</code>, without installing it on the system</td><td><code>sha256sum -c</code></td><td><code>OK</code></td></tr>
+    <tr><td>Base system</td><td><code>debootstrap</code> in two stages into <code>build/rootfs/base</code>: download, then installation by the ARM programs themselves</td><td>End of the second stage</td><td><code>Base system installed successfully</code></td></tr>
+    <tr><td>Node packages</td><td>SSH server, mDNS (avahi), NTP client (chrony), IIO server and tools (iiod, libiio), Python 3 of Debian with numpy, ZeroMQ and libiio, iperf3, ethtool, U-Boot environment tools, partition tools; no service is started inside the chroot</td><td><code>python3 --version</code> in the chroot</td><td><code>Python 3.13.x</code></td></tr>
+    <tr><td>Root password</td><td>Password of <code>root</code> on the serial console, the same for all the nodes</td><td>Typed twice</td><td><code>password updated successfully</code></td></tr>
+  </table></div>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <details class="fold">
+    <summary>Commands (click to show or hide)</summary>
+    <div class="code"><pre>mkdir -p build/rootfs
+
+# Debian archive keys (Debian 13): Debian's package, checked, then unpacked into build/rootfs/keyring (not installed)
+curl -fsSLo build/rootfs/debian-archive-keyring.deb \
+  https://deb.debian.org/debian/pool/main/d/debian-archive-keyring/debian-archive-keyring_2025.1_all.deb
+echo "9ea7778e443144ca490668737a8ab22dd3e748bb99e805e22ec055abeb3c7fac  build/rootfs/debian-archive-keyring.deb" | sha256sum -c
+# Expected: build/rootfs/debian-archive-keyring.deb: OK
+dpkg-deb -x build/rootfs/debian-archive-keyring.deb build/rootfs/keyring
+
+# Base system, Debian 13 for 32-bit ARM, in two stages: download, then installation through qemu-arm-static (10 to 20 minutes)
+ROOTFS_BASE=build/rootfs/base
+sudo debootstrap --arch=armhf --foreign \
+  --keyring=build/rootfs/keyring/usr/share/keyrings/debian-archive-keyring.gpg \
+  trixie $ROOTFS_BASE http://deb.debian.org/debian
+sudo cp /usr/bin/qemu-arm-static $ROOTFS_BASE/usr/bin/
+sudo chroot $ROOTFS_BASE /debootstrap/debootstrap --second-stage
+# Expected, at the end: I: Base system installed successfully.
+
+# Node packages (10 to 30 minutes): policy-rc.d keeps any service from starting inside the chroot; /proc and /dev/pts
+# mounted during the installation; no question asked (default answers), C locale (the French locale of the VM is unknown there)
+printf '#!/bin/sh\nexit 101\n' | sudo tee $ROOTFS_BASE/usr/sbin/policy-rc.d &gt; /dev/null
+sudo chmod 755 $ROOTFS_BASE/usr/sbin/policy-rc.d
+sudo mount -t proc proc $ROOTFS_BASE/proc
+sudo mount --bind /dev/pts $ROOTFS_BASE/dev/pts
+IN_ROOTFS="sudo chroot $ROOTFS_BASE env LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive"
+$IN_ROOTFS apt-get update
+$IN_ROOTFS apt-get install -y \
+  systemd-sysv openssh-server avahi-daemon libnss-mdns chrony iiod libiio-utils \
+  python3 python3-numpy python3-zmq python3-libiio iperf3 ethtool libubootenv-tool fdisk e2fsprogs
+$IN_ROOTFS apt-get clean
+$IN_ROOTFS python3 --version
+sudo umount $ROOTFS_BASE/dev/pts $ROOTFS_BASE/proc
+# Expected: no line starting with E: in the apt-get output, then Python 3.13.x
+
+# Root password (serial console), the same for all the nodes: typed twice
+sudo chroot $ROOTFS_BASE passwd root
+# Expected: passwd: password updated successfully</pre></div>
+  </details>
 </div>
 
 <!-- ============================ PART H ============================ -->
