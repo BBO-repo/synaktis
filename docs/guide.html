@@ -1446,12 +1446,12 @@ for c in $(nmcli -g UUID con show); do [ "$(nmcli -g connection.interface-name c
   &amp;&amp; nmcli -g connection.id,ipv4.method,ipv6.method con show $c; done
 # Expected: one line per profile of the port, ending in disabled:disabled (no address on the host)</pre></div>
   <p>Windows host: nothing to change on the dedicated adapter (without DHCP on its network, Windows only gives it a link-local address, which does not disturb the board).</p>
-  <p>2. A VMware network bridged to the dedicated port only, and a second network adapter of the VM on it (VM off):</p>
+  <p>2. The bridged network of VMware (<code>vmnet0</code>) restricted to the dedicated port, and a second network adapter of the VM on it (VM off). By default <code>vmnet0</code> is bridged to <em>Automatic</em>, that is to every adapter of the host, so no other bridged network can be added:</p>
   <span class="where vmw">VMware</span>
   <ul>
-    <li>Linux host: <code>sudo vmware-netcfg</code> → <em>Add Network…</em> → <code>vmnet2</code> → select <code>vmnet2</code> → <em>Bridged</em>, <em>Bridged to</em>: the dedicated port (<code>enp0s31f6</code>) → <em>Save</em>.</li>
-    <li>Windows host: <em>Edit</em> → <em>Virtual Network Editor</em> → <em>Change Settings</em> → <em>Add Network…</em> → <code>VMnet2</code> → <em>Bridged</em>, <em>Bridged to</em>: the dedicated adapter → <em>OK</em>.</li>
-    <li>Then <em>VM</em> → <em>Settings</em> → <em>Add…</em> → <em>Network Adapter</em> → <em>Custom: Specific virtual network</em> → <code>vmnet2</code>, <em>Connect at power on</em> ticked → <em>Finish</em>. Start the VM.</li>
+    <li>Linux host: <code>sudo vmware-netcfg</code> → select <code>vmnet0</code> (type <em>Bridged</em>) → <em>Bridged to</em>: the dedicated port (<code>enp0s31f6</code>) instead of <em>Automatic</em> → <em>Save</em>.</li>
+    <li>Windows host: <em>Edit</em> → <em>Virtual Network Editor</em> → <em>Change Settings</em> → select <code>VMnet0</code> → <em>Bridged to</em>: the dedicated adapter instead of <em>Automatic</em> → <em>OK</em>.</li>
+    <li>Then <em>VM</em> → <em>Settings</em> → <em>Add…</em> → <em>Network Adapter</em> → <em>Custom: Specific virtual network</em> → <code>vmnet0</code>, <em>Connect at power on</em> ticked → <em>Finish</em>. Start the VM. (Other VMs in <em>Bridged</em> mode now also go through the dedicated port only.)</li>
   </ul>
   <p>3. In the VM, the new interface gets <code>192.168.2.1/24</code> (it has no address yet; its name, often <code>ens37</code>, is in the list):</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
