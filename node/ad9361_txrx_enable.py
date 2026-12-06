@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""ENSM of the AD9361 in pin-controlled FDD: pulse on ENABLE from the PS GPIO.
+"""Simultaneous TX and RX on the AD9361: its ENSM in pin-controlled FDD (not TDD), by a pulse on ENABLE from the
+PS GPIO.
 
-Usage: ad9361_ensm.py [--fdd] [--line N] [--duration S]
+Usage: ad9361_txrx_enable.py [--fdd] [--line N] [--duration S]
 
 Without option: shows the GPIO chips, the state of the ENABLE line, the ENSM registers and ensm_mode.
 --fdd: if the ENSM is in ALERT, restores pin control in pulse mode (register 0x014 = 0x11, through the debugfs of
@@ -85,7 +86,7 @@ def zynq_chip(verbose=False):
     return None, None, 0
 
 
-def pulse(fd, line=ENABLE_LINE, duration=0.001, consumer="ad9361_ensm"):
+def pulse(fd, line=ENABLE_LINE, duration=0.001, consumer="ad9361_txrx_enable"):
     """Pulse 1 then 0 on a line of the chip open on fd, each level held `duration` seconds."""
     req = LineRequest()
     req.offsets[0] = line
@@ -101,7 +102,7 @@ def pulse(fd, line=ENABLE_LINE, duration=0.001, consumer="ad9361_ensm"):
         os.close(req.fd)
 
 
-def enable_pulse(line=ENABLE_LINE, duration=0.001, consumer="ad9361_ensm"):
+def enable_pulse(line=ENABLE_LINE, duration=0.001, consumer="ad9361_txrx_enable"):
     """Pulse on ENABLE (zynq_gpio chip); OSError if the chip or the line is missing."""
     dev, fd, n = zynq_chip()
     if dev is None or line >= n:
@@ -150,7 +151,7 @@ def main():
     if dev is None or a.line >= n:
         if fd is not None:
             os.close(fd)
-        print("ad9361_ensm: zynq_gpio chip or line not found", file=sys.stderr)
+        print("ad9361_txrx_enable: zynq_gpio chip or line not found", file=sys.stderr)
         return 2
     try:
         li = LineInfo()

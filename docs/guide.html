@@ -1130,7 +1130,8 @@ scripts/G4_build_rootfs.sh
     <tr><td><code>node/identity.py</code></td><td>Board identity: Zynq DNA and BUILD_HASH read in the timebase; host name <code>node-&lt;h&gt;</code> and MAC <code>02:5a:&lt;h&gt;</code> derived from the DNA</td><td><code>compute</code> on a test DNA; <code>read</code> off the board</td><td><code>node-0e59f38f 02:5a:0e:59:f3:8f</code>; <code>no UIO device named timebase</code></td></tr>
     <tr><td><code>node/sys_timebase.py</code></td><td>Timebase registers (ID <code>0x54420103</code>): counter, PPS and period, TAI arming, event log, evt_in edges, MCS gate; status, log and test commands</td><td>Decoding of a test log entry; <code>status</code> off the board</td><td><code>timebase PPS_LOST error code=0x81 arg=3</code>; <code>no UIO device named timebase</code></td></tr>
     <tr><td><code>node/sys_safety.py</code></td><td>Safety registers (ID <code>0x53460101</code>): safe levels, interlock, emergency stop, HPA watchdog, loss of l_clk, input filter; status, clear and test commands</td><td>Decoding of a test SAFETY_STATUS; <code>status</code> off the board</td><td><code>latched ILK 1, ESTOP 0, HPA_WDG 0, LCLK 1</code>; <code>no UIO device named safety</code></td></tr>
-    <tr><td><code>node/ad9361_ensm.py</code></td><td>AD9361 ENSM in pin-controlled FDD: pulse on ENABLE (PS GPIO, EMIO 47) when the driver leaves it in ALERT, once after each boot</td><td>GPIO ioctl numbers computed by the Python of the board (32-bit ARM structure sizes); run off the board</td><td><code>0x8044B401 0xC100B405 0xC250B407 0xC010B40F</code>; <code>zynq_gpio chip or line not found</code></td></tr>
+    <tr><td><code>node/ad9361_txrx_enable.py</code></td><td>The radar must transmit and receive at the same time, so the AD9361 (RF transceiver of the FMCOMMS3: 2 TX, 2 RX) must run in FDD (frequency-division duplex: simultaneous TX and RX), not in TDD (time-division duplex: TX and RX alternate). Its ENSM (Enable State Machine: sleep, alert, TX, RX, FDD) is controlled by the ENABLE pin; the Linux driver leaves it in ALERT, so a pulse on ENABLE (PS GPIO, EMIO 47) moves it to FDD, once after each boot</td><td>GPIO ioctl numbers computed by the Python of the board (32-bit ARM structure sizes); run off the board</td><td><code>0x8044B401 0xC100B405 0xC250B407 0xC010B40F</code>; <code>zynq_gpio chip or line not found</code></td></tr>
+    <tr><td><code>node/tx_wte.py</code></td><td>TX Waveform &amp; Timing Engine registers (ID <code>0x57540300</code>): burst descriptors, tables, slots, channel sets, equalizers, RF outputs; plan loading (<code>plan.toml</code>). Test commands: <code>plan</code> runs a plan and captures the RX window; <code>continuous</code> chains bursts without a gap (10 s) and checks that no pulse is lost or late (PASS / FAIL, CPU load); <code>modes</code> switches at random between TX+RX, TX and RX, with a reference phase measurement after each change (phase stability, analysed on the PC); <code>cross</code> sends a chirp on TX1 and TX2 and captures both RX, with direct then crossed cables (delay and phase of each channel, analysed on the PC)</td><td>Words of a test channel set (weights, delay 3.7 samples); <code>status</code> off the board (also checks the import of <code>sys_timebase</code>)</td><td><code>40000000 00000000 00004000 00002D03</code>; <code>no UIO device named wte</code></td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
@@ -1160,12 +1161,19 @@ $IN_ROOTFS python3 -c "import sys; sys.path.insert(0, '/opt/node'); import sys_s
 $IN_ROOTFS python3 /opt/node/sys_safety.py status
 # Expected, off the board: sys_safety: no UIO device named safety
 
-# AD9361 ENSM: GPIO ioctl numbers (they hold the structure sizes, which must match the kernel's), then a run off the board
-sudo install -D -m 644 node/ad9361_ensm.py $ROOTFS_BASE/opt/node/ad9361_ensm.py
-$IN_ROOTFS python3 -c "import sys; sys.path.insert(0, '/opt/node'); import ad9361_ensm as e; print(' '.join(f'0x{x:08X}' for x in (e.GET_CHIPINFO, e.GET_LINEINFO, e.GET_LINE, e.SET_VALUES)))"
+# AD9361 in FDD: GPIO ioctl numbers (they hold the structure sizes, which must match the kernel's), then a run off the board
+sudo install -D -m 644 node/ad9361_txrx_enable.py $ROOTFS_BASE/opt/node/ad9361_txrx_enable.py
+$IN_ROOTFS python3 -c "import sys; sys.path.insert(0, '/opt/node'); import ad9361_txrx_enable as e; print(' '.join(f'0x{x:08X}' for x in (e.GET_CHIPINFO, e.GET_LINEINFO, e.GET_LINE, e.SET_VALUES)))"
 # Expected: 0x8044B401 0xC100B405 0xC250B407 0xC010B40F
-$IN_ROOTFS python3 /opt/node/ad9361_ensm.py
-# Expected, off the board: ad9361_ensm: zynq_gpio chip or line not found</pre></div>
+$IN_ROOTFS python3 /opt/node/ad9361_txrx_enable.py
+# Expected, off the board: ad9361_txrx_enable: zynq_gpio chip or line not found
+
+# WTE: words of a test channel set (TX1 0.5 at 0 deg; TX2 0.5 at 90 deg, delay 3.7 samples), then status off the board
+sudo install -D -m 644 node/tx_wte.py $ROOTFS_BASE/opt/node/tx_wte.py
+$IN_ROOTFS python3 -c "import sys; sys.path.insert(0, '/opt/node'); import tx_wte as w; print(' '.join(f'{x:08X}' for x in w.cset_words(dict(amp1=0.5, phase1_deg=0, delay1=0, amp2=0.5, phase2_deg=90, delay2=3.7), 2.4e9, 15.625e6, 0)))"
+# Expected: 40000000 00000000 00004000 00002D03
+$IN_ROOTFS python3 /opt/node/tx_wte.py status
+# Expected, off the board: tx_wte: no UIO device named wte</pre></div>
   </details>
 </div>
 <div class="step todo-step" data-step="build5">
