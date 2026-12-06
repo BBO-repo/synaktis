@@ -1135,6 +1135,7 @@ scripts/G4_build_rootfs.sh
     <tr><td><code>node/rx_bf.py</code></td><td>Local RX beam registers (ID <code>0x52420100</code>): per-channel correction (CAL), beam sets, RX equalizers, RX windows (M1 beam, M2 two channels, M3 both, decimation ×1/×2/×4), second DMA, snapshot. Test commands: <code>capture</code> opens the windows of a plan (with an optional WTE emission) and captures both DMAs (beam against recomputed beam, RX1 / RX2 correction, overflows); <code>stream</code> chains continuous windows for S seconds and sends them to the PC as VITA-49 packets (rates, overflows, header errors)</td><td>Words of a test beam set (weights, delays 2.5 and 17.3 samples, carrier rotation); <code>status</code> off the board (also checks the imports from <code>sys_timebase</code>)</td><td><code>6ED93FFF 00002002 D753B02B 00001311</code>; <code>no UIO device named rx_bf</code></td></tr>
     <tr><td><code>node/ad9361_config.py</code></td><td>AD9361 settings from a <code>params.toml</code> (RX and TX LOs, sample rate, RF bandwidth, ports, RX gains, TX attenuations), validated in full before any access to the radio, then applied and read back from the driver (<code>--set</code>; also used by the node service). Test without option: sends a <code>.iq</code> file in a loop on TX1 / TX2 and captures RX1 + RX2, TX cabled to RX (end-to-end test of the radio chain, analysed on the PC)</td><td><code>--check</code> of an empty file (schema check, no radio needed)</td><td><code>missing section: [radio]</code>, exit code 2</td></tr>
     <tr><td><code>node/node_update.py</code></td><td>Boot sets and updates, imported by the node service: installs an update package into <code>current/</code> of the FAT partition (sha256 and manifest checked before any write, files read back), the old set going to <code>previous/</code>; U-Boot then counts the boots of the trial, and after 3 failed boots starts <code>previous/</code> again (<code>bootset</code>, <code>node.bootset</code>, G3). At boot: confirmation of the trial, or rollback (<code>current/</code> moved to <code>failed/</code>). Also sets the reference clock variant (<code>refclk</code>: xo or extref)</td><td>Refusal of a package with a wrong sha256, then of a package that is not a tar</td><td><code>SHA256 …</code>; <code>PACKAGE unreadable tar …</code></td></tr>
+    <tr><td><code>node/node_firstboot.py</code></td><td>Run at each boot, before the network. First boot: host name <code>node-&lt;h&gt;</code> and MAC <code>02:5a:&lt;h&gt;</code> from the Zynq DNA, new SSH host keys and machine-id, root partition grown to the SD card. Next boots: identity redone only if the SD card moved to another board. Each boot: <code>authorized_keys</code> at the root of the BOOT partition (public keys copied there from the PC) installed for root, the first SSH access (no key in the image)</td><td>Run in a test tree with a given DNA: first boot, then next boot</td><td><code>node-0e59f38f</code>, <code>MACAddress=02:5a:0e:59:f3:8f</code>, key installed (700 / 600); then <code>identity unchanged</code></td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
@@ -1198,7 +1199,28 @@ for data, sha in ((b'x', '0' * 64), (b'x', hashlib.sha256(b'x').hexdigest())):
     try: u.check_package(data, sha)
     except u.UpdateError as e: print(e.code, e)"
 # Expected: SHA256 sha256 of the package 2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881, expected 0000…
-#           PACKAGE unreadable tar: …</pre></div>
+#           PACKAGE unreadable tar: …
+
+# First boot: run in a test tree /tmp/fb of the root file system (given DNA, test key on its BOOT partition), then a
+# second run (next boot); the test tree is removed at the end
+sudo install -D -m 644 node/node_firstboot.py $ROOTFS_BASE/opt/node/node_firstboot.py
+$IN_ROOTFS sh -c 'R=/tmp/fb; mkdir -p $R/etc/node $R/boot && touch $R/etc/node/first-boot \
+  && echo "ssh-ed25519 AAAATEST user@pc" > $R/boot/authorized_keys \
+  && python3 /opt/node/node_firstboot.py --root $R --dna 1f2e3d4c5b6a798 \
+  && cat $R/etc/hostname $R/etc/systemd/network/20-eth0.network.d/node-mac.conf $R/root/.ssh/authorized_keys \
+  && stat -c "%a %n" $R/root/.ssh $R/root/.ssh/authorized_keys \
+  && python3 /opt/node/node_firstboot.py --root $R --dna 1f2e3d4c5b6a798; rm -rf $R'
+# Expected: node-firstboot: 1 SSH keys installed from /tmp/fb/boot/authorized_keys
+#           node-firstboot: first boot, DNA 1f2e3d4c5b6a798
+#           node-firstboot: node-0e59f38f, MAC 02:5a:0e:59:f3:8f, /tmp/fb/etc/node/identity.toml
+#           node-0e59f38f
+#           # node-firstboot: MAC derived from the DNA 1f2e3d4c5b6a798
+#           [Link]
+#           MACAddress=02:5a:0e:59:f3:8f
+#           ssh-ed25519 AAAATEST user@pc
+#           700 /tmp/fb/root/.ssh
+#           600 /tmp/fb/root/.ssh/authorized_keys
+#           node-firstboot: identity unchanged (node-0e59f38f, DNA 1f2e3d4c5b6a798)</pre></div>
   </details>
 </div>
 <div class="step todo-step" data-step="build5">
