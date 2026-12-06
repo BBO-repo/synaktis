@@ -931,7 +931,7 @@ cp $FPGA_PROJECT_DIR/synaktis_zed.sdk/system_top.xsa $OUT/
   </details>
 </div>
 <div class="step" data-step="build2">
-  <div class="step-head"><h3><span class="num">G3</span>Build the boot files, kernel and device tree</h3><span class="badge draft">draft</span></div>
+  <div class="step-head"><h3><span class="num">G3</span>Build the boot files, kernel and device tree</h3><span class="badge ready">ready</span></div>
   <p>The board boots from the SD card. The elements below are listed in boot order; G2 produced the bitstream and the XSA, G3 produces the FSBL, U-Boot, <code>boot.scr</code>, the kernel and the DTBs, G4 builds the root file system and puts everything on the SD card.</p>
   <div class="tbl"><table>
     <tr><th>#</th><th>Element</th><th>What it is</th><th>Role in SYNAKTIS</th></tr>
@@ -1021,6 +1021,10 @@ mkimage -A arm -T script -C none -n "SYNAKTIS boot" -d boot/boot.cmd build/boot/
 ls build/boot
 # Expected: BOOT.BIN boot.scr fsbl.elf u-boot.elf zImage zed-fmcomms3-extref.dtb zed-fmcomms3-xo.dtb (and the two .pre.dts)</pre></div>
   </details>
+  <p>To build everything in one go (20 to 40 minutes), the script <code>scripts/G3_build_boot.sh</code> runs exactly the commands above, in the same order, checks each part against its <em>Expected</em> lines and prints a summary (<code>--quiet</code>: one PASS / FAIL line per part):</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>scripts/G3_build_boot.sh
+# Expected, at the end: G3: 5 passed, 0 failed</pre></div>
 </div>
 <div class="step todo-step" data-step="build3">
   <div class="step-head"><h3><span class="num">G4</span>Build the root file system and the SD card image into <code>/mnt/share/out</code></h3><span class="badge todo">to be written</span></div>
