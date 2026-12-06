@@ -1,4 +1,4 @@
-"""Runs node/noded.py on the simulated board: Radio replaced, board modules simulated (this folder first on the
+"""Runs node/python/noded.py on the simulated board: Radio replaced, board modules simulated (this folder first on the
 path), capture of the ADI DMA simulated (elements built by board.window_signal from the emission of the WTE).
 Environment: SIM_DIR (state of the simulated board), NODE_DIR (folder of the real node modules)."""
 import os

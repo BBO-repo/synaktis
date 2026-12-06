@@ -1123,21 +1123,21 @@ scripts/G4_build_rootfs.sh
 
 <div class="step" data-step="build4">
   <div class="step-head"><h3><span class="num">G5</span>Port and install the node software</h3><span class="badge draft">draft</span></div>
-  <p>The software that runs on the board, in <code>node/</code> of the repository, installed in <code>/opt/node</code> of the root file system: register access to our own FPGA blocks (timebase, WTE, rx_bf, safety), AD9361 control, node identity derived from the Zynq DNA, update and rollback, and the node service (ZeroMQ) driven by the PC. Each file is checked in the VM (Python compilation, imports, off-board modes); the board test comes in part H.</p>
+  <p>The software that runs on the board, in <code>node/</code> of the repository, one folder per place of installation in the root file system: <code>node/python/</code> → <code>/opt/node</code> (all the modules, side by side: they import each other by name), <code>node/config/</code> → <code>/etc/node</code>, <code>node/systemd/</code> → <code>/etc/systemd/system</code>. It covers register access to our own FPGA blocks (timebase, WTE, rx_bf, safety), AD9361 control, node identity derived from the Zynq DNA, update and rollback, and the node service (ZeroMQ) driven by the PC. Each file is checked in the VM (Python compilation, imports, off-board modes); the board test comes in part H.</p>
   <p>Each file is installed in the root file system of G4, then checked with the Python of the board (Debian 13, run through <code>qemu-arm-static</code>).</p>
   <div class="tbl"><table>
     <tr><th>File</th><th>Role</th><th>Check</th><th>Expected</th></tr>
-    <tr><td><code>node/identity.py</code></td><td>Board identity: Zynq DNA and BUILD_HASH read in the timebase; host name <code>node-&lt;h&gt;</code> and MAC <code>02:5a:&lt;h&gt;</code> derived from the DNA</td><td><code>compute</code> on a test DNA; <code>read</code> off the board</td><td><code>node-0e59f38f 02:5a:0e:59:f3:8f</code>; <code>no UIO device named timebase</code></td></tr>
-    <tr><td><code>node/sys_timebase.py</code></td><td>Timebase registers (ID <code>0x54420103</code>): counter, PPS and period, TAI arming, event log, evt_in edges, MCS gate; status, log and test commands</td><td>Decoding of a test log entry; <code>status</code> off the board</td><td><code>timebase PPS_LOST error code=0x81 arg=3</code>; <code>no UIO device named timebase</code></td></tr>
-    <tr><td><code>node/sys_safety.py</code></td><td>Safety registers (ID <code>0x53460101</code>): safe levels, interlock, emergency stop, HPA watchdog, loss of l_clk, input filter; status, clear and test commands</td><td>Decoding of a test SAFETY_STATUS; <code>status</code> off the board</td><td><code>latched ILK 1, ESTOP 0, HPA_WDG 0, LCLK 1</code>; <code>no UIO device named safety</code></td></tr>
-    <tr><td><code>node/ad9361_txrx_enable.py</code></td><td>The radar must transmit and receive at the same time, so the AD9361 (RF transceiver of the FMCOMMS3: 2 TX, 2 RX) must run in FDD (frequency-division duplex: simultaneous TX and RX), not in TDD (time-division duplex: TX and RX alternate). Its ENSM (Enable State Machine: sleep, alert, TX, RX, FDD) is controlled by the ENABLE pin; the Linux driver leaves it in ALERT, so a pulse on ENABLE (PS GPIO, EMIO 47) moves it to FDD, once after each boot</td><td>GPIO ioctl numbers computed by the Python of the board (32-bit ARM structure sizes); run off the board</td><td><code>0x8044B401 0xC100B405 0xC250B407 0xC010B40F</code>; <code>zynq_gpio chip or line not found</code></td></tr>
-    <tr><td><code>node/tx_wte.py</code></td><td>TX Waveform &amp; Timing Engine registers (ID <code>0x57540300</code>): burst descriptors, tables, slots, channel sets, equalizers, RF outputs; plan loading (<code>plan.toml</code>). Test commands: <code>plan</code> runs a plan and captures the RX window; <code>continuous</code> chains bursts without a gap (10 s) and checks that no pulse is lost or late (PASS / FAIL, CPU load); <code>modes</code> switches at random between TX+RX, TX and RX, with a reference phase measurement after each change (phase stability, analysed on the PC); <code>cross</code> sends a chirp on TX1 and TX2 and captures both RX, with direct then crossed cables (delay and phase of each channel, analysed on the PC)</td><td>Words of a test channel set (weights, delay 3.7 samples); <code>status</code> off the board (also checks the import of <code>sys_timebase</code>)</td><td><code>40000000 00000000 00004000 00002D03</code>; <code>no UIO device named wte</code></td></tr>
-    <tr><td><code>node/rx_bf.py</code></td><td>Local RX beam registers (ID <code>0x52420100</code>): per-channel correction (CAL), beam sets, RX equalizers, RX windows (M1 beam, M2 two channels, M3 both, decimation ×1/×2/×4), second DMA, snapshot. Test commands: <code>capture</code> opens the windows of a plan (with an optional WTE emission) and captures both DMAs (beam against recomputed beam, RX1 / RX2 correction, overflows); <code>stream</code> chains continuous windows for S seconds and sends them to the PC as VITA-49 packets (rates, overflows, header errors)</td><td>Words of a test beam set (weights, delays 2.5 and 17.3 samples, carrier rotation); <code>status</code> off the board (also checks the imports from <code>sys_timebase</code>)</td><td><code>6ED93FFF 00002002 D753B02B 00001311</code>; <code>no UIO device named rx_bf</code></td></tr>
-    <tr><td><code>node/ad9361_config.py</code></td><td>AD9361 settings from a <code>params.toml</code> (RX and TX LOs, sample rate, RF bandwidth, ports, RX gains, TX attenuations), validated in full before any access to the radio, then applied and read back from the driver (<code>--set</code>; also used by the node service). Test without option: sends a <code>.iq</code> file in a loop on TX1 / TX2 and captures RX1 + RX2, TX cabled to RX (end-to-end test of the radio chain, analysed on the PC)</td><td><code>--check</code> of an empty file (schema check, no radio needed)</td><td><code>missing section: [radio]</code>, exit code 2</td></tr>
-    <tr><td><code>node/node_update.py</code></td><td>Boot sets and updates, imported by the node service: installs an update package into <code>current/</code> of the FAT partition (sha256 and manifest checked before any write, files read back), the old set going to <code>previous/</code>; U-Boot then counts the boots of the trial, and after 3 failed boots starts <code>previous/</code> again (<code>bootset</code>, <code>node.bootset</code>, G3). At boot: confirmation of the trial, or rollback (<code>current/</code> moved to <code>failed/</code>). Also sets the reference clock variant (<code>refclk</code>: xo or extref)</td><td>Refusal of a package with a wrong sha256, then of a package that is not a tar</td><td><code>SHA256 …</code>; <code>PACKAGE unreadable tar …</code></td></tr>
-    <tr><td><code>node/node_firstboot.py</code></td><td>Run at each boot, before the network. First boot: host name <code>node-&lt;h&gt;</code> and MAC <code>02:5a:&lt;h&gt;</code> from the Zynq DNA, new SSH host keys and machine-id, root partition grown to the SD card. Next boots: identity redone only if the SD card moved to another board. Each boot: <code>authorized_keys</code> at the root of the BOOT partition (public keys copied there from the PC) installed for root, the first SSH access (no key in the image)</td><td>Run in a test tree with a given DNA: first boot, then next boot</td><td><code>node-0e59f38f</code>, <code>MACAddress=02:5a:0e:59:f3:8f</code>, key installed (700 / 600); then <code>identity unchanged</code></td></tr>
-    <tr><td><code>node/noded.py</code><br><code>node/noded.toml</code></td><td>The node service, driven by the PC over ZeroMQ (commands on port 5555, telemetry and log on 5556, RX windows on 5557; announced over mDNS as <code>_rfnode._tcp</code>): state machine from BOOT to READY (radio, PPS and TAI time, safety, calibration), plans of bursts and RX windows, dated coefficients, VITA-49 stream, faults to SAFE, updates. Uses all the modules above. Configuration installed as <code>/etc/node/noded.toml</code>. A simulated board to test it off the board is kept in <code>tests/node_sim/</code>, for the test section (later)</td><td>Import of the service and of all its modules (ZeroMQ, numpy) by the Python of the board</td><td><code>usage: noded.py [-h] [--config CONFIG]</code></td></tr>
-    <tr><td><code>node/node-firstboot.service</code><br><code>node/noded.service</code><br><code>node/node-update-guard.service</code><br><code>node/node-update-guard.timer</code><br><code>node/cal_rx.toml</code></td><td>Services started at boot: <code>node-firstboot</code> (identity and SSH key, before the network), <code>noded</code> (the node service, restarted if it stops), <code>node-update-guard</code> (10 min after the boot, reboots a board still on the trial of an update, if <code>noded</code> could not confirm it). <code>cal_rx.toml</code>: per-channel RX correction loaded into rx_bf, neutral by default (each board gets its own values from its RX calibration)</td><td>Services enabled in the root file system</td><td>3 <code>Created symlink</code> lines, then <code>enabled</code> 3 times</td></tr>
+    <tr><td><code>node/python/identity.py</code></td><td>Board identity: Zynq DNA and BUILD_HASH read in the timebase; host name <code>node-&lt;h&gt;</code> and MAC <code>02:5a:&lt;h&gt;</code> derived from the DNA</td><td><code>compute</code> on a test DNA; <code>read</code> off the board</td><td><code>node-0e59f38f 02:5a:0e:59:f3:8f</code>; <code>no UIO device named timebase</code></td></tr>
+    <tr><td><code>node/python/sys_timebase.py</code></td><td>Timebase registers (ID <code>0x54420103</code>): counter, PPS and period, TAI arming, event log, evt_in edges, MCS gate; status, log and test commands</td><td>Decoding of a test log entry; <code>status</code> off the board</td><td><code>timebase PPS_LOST error code=0x81 arg=3</code>; <code>no UIO device named timebase</code></td></tr>
+    <tr><td><code>node/python/sys_safety.py</code></td><td>Safety registers (ID <code>0x53460101</code>): safe levels, interlock, emergency stop, HPA watchdog, loss of l_clk, input filter; status, clear and test commands</td><td>Decoding of a test SAFETY_STATUS; <code>status</code> off the board</td><td><code>latched ILK 1, ESTOP 0, HPA_WDG 0, LCLK 1</code>; <code>no UIO device named safety</code></td></tr>
+    <tr><td><code>node/python/ad9361_txrx_enable.py</code></td><td>The radar must transmit and receive at the same time, so the AD9361 (RF transceiver of the FMCOMMS3: 2 TX, 2 RX) must run in FDD (frequency-division duplex: simultaneous TX and RX), not in TDD (time-division duplex: TX and RX alternate). Its ENSM (Enable State Machine: sleep, alert, TX, RX, FDD) is controlled by the ENABLE pin; the Linux driver leaves it in ALERT, so a pulse on ENABLE (PS GPIO, EMIO 47) moves it to FDD, once after each boot</td><td>GPIO ioctl numbers computed by the Python of the board (32-bit ARM structure sizes); run off the board</td><td><code>0x8044B401 0xC100B405 0xC250B407 0xC010B40F</code>; <code>zynq_gpio chip or line not found</code></td></tr>
+    <tr><td><code>node/python/tx_wte.py</code></td><td>TX Waveform &amp; Timing Engine registers (ID <code>0x57540300</code>): burst descriptors, tables, slots, channel sets, equalizers, RF outputs; plan loading (<code>plan.toml</code>). Test commands: <code>plan</code> runs a plan and captures the RX window; <code>continuous</code> chains bursts without a gap (10 s) and checks that no pulse is lost or late (PASS / FAIL, CPU load); <code>modes</code> switches at random between TX+RX, TX and RX, with a reference phase measurement after each change (phase stability, analysed on the PC); <code>cross</code> sends a chirp on TX1 and TX2 and captures both RX, with direct then crossed cables (delay and phase of each channel, analysed on the PC)</td><td>Words of a test channel set (weights, delay 3.7 samples); <code>status</code> off the board (also checks the import of <code>sys_timebase</code>)</td><td><code>40000000 00000000 00004000 00002D03</code>; <code>no UIO device named wte</code></td></tr>
+    <tr><td><code>node/python/rx_bf.py</code></td><td>Local RX beam registers (ID <code>0x52420100</code>): per-channel correction (CAL), beam sets, RX equalizers, RX windows (M1 beam, M2 two channels, M3 both, decimation ×1/×2/×4), second DMA, snapshot. Test commands: <code>capture</code> opens the windows of a plan (with an optional WTE emission) and captures both DMAs (beam against recomputed beam, RX1 / RX2 correction, overflows); <code>stream</code> chains continuous windows for S seconds and sends them to the PC as VITA-49 packets (rates, overflows, header errors)</td><td>Words of a test beam set (weights, delays 2.5 and 17.3 samples, carrier rotation); <code>status</code> off the board (also checks the imports from <code>sys_timebase</code>)</td><td><code>6ED93FFF 00002002 D753B02B 00001311</code>; <code>no UIO device named rx_bf</code></td></tr>
+    <tr><td><code>node/python/ad9361_config.py</code></td><td>AD9361 settings from a <code>params.toml</code> (RX and TX LOs, sample rate, RF bandwidth, ports, RX gains, TX attenuations), validated in full before any access to the radio, then applied and read back from the driver (<code>--set</code>; also used by the node service). Test without option: sends a <code>.iq</code> file in a loop on TX1 / TX2 and captures RX1 + RX2, TX cabled to RX (end-to-end test of the radio chain, analysed on the PC)</td><td><code>--check</code> of an empty file (schema check, no radio needed)</td><td><code>missing section: [radio]</code>, exit code 2</td></tr>
+    <tr><td><code>node/python/node_update.py</code></td><td>Boot sets and updates, imported by the node service: installs an update package into <code>current/</code> of the FAT partition (sha256 and manifest checked before any write, files read back), the old set going to <code>previous/</code>; U-Boot then counts the boots of the trial, and after 3 failed boots starts <code>previous/</code> again (<code>bootset</code>, <code>node.bootset</code>, G3). At boot: confirmation of the trial, or rollback (<code>current/</code> moved to <code>failed/</code>). Also sets the reference clock variant (<code>refclk</code>: xo or extref)</td><td>Refusal of a package with a wrong sha256, then of a package that is not a tar</td><td><code>SHA256 …</code>; <code>PACKAGE unreadable tar …</code></td></tr>
+    <tr><td><code>node/python/node_firstboot.py</code></td><td>Run at each boot, before the network. First boot: host name <code>node-&lt;h&gt;</code> and MAC <code>02:5a:&lt;h&gt;</code> from the Zynq DNA, new SSH host keys and machine-id, root partition grown to the SD card. Next boots: identity redone only if the SD card moved to another board. Each boot: <code>authorized_keys</code> at the root of the BOOT partition (public keys copied there from the PC) installed for root, the first SSH access (no key in the image)</td><td>Run in a test tree with a given DNA: first boot, then next boot</td><td><code>node-0e59f38f</code>, <code>MACAddress=02:5a:0e:59:f3:8f</code>, key installed (700 / 600); then <code>identity unchanged</code></td></tr>
+    <tr><td><code>node/python/noded.py</code><br><code>node/config/noded.toml</code></td><td>The node service, driven by the PC over ZeroMQ (commands on port 5555, telemetry and log on 5556, RX windows on 5557; announced over mDNS as <code>_rfnode._tcp</code>): state machine from BOOT to READY (radio, PPS and TAI time, safety, calibration), plans of bursts and RX windows, dated coefficients, VITA-49 stream, faults to SAFE, updates. Uses all the modules above. Configuration installed as <code>/etc/node/noded.toml</code>. A simulated board to test it off the board is kept in <code>tests/node_sim/</code>, for the test section (later)</td><td>Import of the service and of all its modules (ZeroMQ, numpy) by the Python of the board</td><td><code>usage: noded.py [-h] [--config CONFIG]</code></td></tr>
+    <tr><td><code>node/systemd/node-firstboot.service</code><br><code>node/systemd/noded.service</code><br><code>node/systemd/node-update-guard.service</code><br><code>node/systemd/node-update-guard.timer</code><br><code>node/config/cal_rx.toml</code></td><td>Services started at boot: <code>node-firstboot</code> (identity and SSH key, before the network), <code>noded</code> (the node service, restarted if it stops), <code>node-update-guard</code> (10 min after the boot, reboots a board still on the trial of an update, if <code>noded</code> could not confirm it). <code>cal_rx.toml</code>: per-channel RX correction loaded into rx_bf, neutral by default (each board gets its own values from its RX calibration)</td><td>Services enabled in the root file system</td><td>3 <code>Created symlink</code> lines, then <code>enabled</code> 3 times</td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
@@ -1146,21 +1146,21 @@ scripts/G4_build_rootfs.sh
 IN_ROOTFS="sudo chroot $ROOTFS_BASE env LC_ALL=C.UTF-8"
 
 # Board identity, installed in /opt/node, checked with the Python of the board
-sudo install -D -m 644 node/identity.py $ROOTFS_BASE/opt/node/identity.py
+sudo install -D -m 644 node/python/identity.py $ROOTFS_BASE/opt/node/identity.py
 $IN_ROOTFS python3 /opt/node/identity.py compute 1f2e3d4c5b6a798
 # Expected: DNA 1f2e3d4c5b6a798: node-0e59f38f 02:5a:0e:59:f3:8f
 $IN_ROOTFS python3 /opt/node/identity.py read
 # Expected, off the board: identity: no UIO device named timebase
 
 # Timebase registers: decoding of a test log entry (PPS lost, 2 s at 61.44 MHz), then status off the board
-sudo install -D -m 644 node/sys_timebase.py $ROOTFS_BASE/opt/node/sys_timebase.py
+sudo install -D -m 644 node/python/sys_timebase.py $ROOTFS_BASE/opt/node/sys_timebase.py
 $IN_ROOTFS python3 -c "import sys; sys.path.insert(0, '/opt/node'); import sys_timebase as t; print(t.decode_entry(122880000, 0x00810003, 61440000))"
 # Expected:            122880000       2.000000 s timebase PPS_LOST      error code=0x81 arg=3
 $IN_ROOTFS python3 /opt/node/sys_timebase.py status
 # Expected, off the board: sys_timebase: no UIO device named timebase
 
 # Safety registers: decoding of a test SAFETY_STATUS (state at start-up: ILK and LCLK latched), then status off the board
-sudo install -D -m 644 node/sys_safety.py $ROOTFS_BASE/opt/node/sys_safety.py
+sudo install -D -m 644 node/python/sys_safety.py $ROOTFS_BASE/opt/node/sys_safety.py
 $IN_ROOTFS python3 -c "import sys; sys.path.insert(0, '/opt/node'); import sys_safety as s; print(s.decode_status(0x9B))"
 # Expected: 0x0000009B: inputs ilk_ok 1, estop_n 1, gpi_spare 0, l_clk present; latched ILK 1, ESTOP 0, HPA_WDG 0,
 #           LCLK 1; manual 0, forced 0, HPA armed 0; outputs 0x00, JD readback 0x00     (on one line)
@@ -1168,34 +1168,34 @@ $IN_ROOTFS python3 /opt/node/sys_safety.py status
 # Expected, off the board: sys_safety: no UIO device named safety
 
 # AD9361 in FDD: GPIO ioctl numbers (they hold the structure sizes, which must match the kernel's), then a run off the board
-sudo install -D -m 644 node/ad9361_txrx_enable.py $ROOTFS_BASE/opt/node/ad9361_txrx_enable.py
+sudo install -D -m 644 node/python/ad9361_txrx_enable.py $ROOTFS_BASE/opt/node/ad9361_txrx_enable.py
 $IN_ROOTFS python3 -c "import sys; sys.path.insert(0, '/opt/node'); import ad9361_txrx_enable as e; print(' '.join(f'0x{x:08X}' for x in (e.GET_CHIPINFO, e.GET_LINEINFO, e.GET_LINE, e.SET_VALUES)))"
 # Expected: 0x8044B401 0xC100B405 0xC250B407 0xC010B40F
 $IN_ROOTFS python3 /opt/node/ad9361_txrx_enable.py
 # Expected, off the board: ad9361_txrx_enable: zynq_gpio chip or line not found
 
 # WTE: words of a test channel set (TX1 0.5 at 0 deg; TX2 0.5 at 90 deg, delay 3.7 samples), then status off the board
-sudo install -D -m 644 node/tx_wte.py $ROOTFS_BASE/opt/node/tx_wte.py
+sudo install -D -m 644 node/python/tx_wte.py $ROOTFS_BASE/opt/node/tx_wte.py
 $IN_ROOTFS python3 -c "import sys; sys.path.insert(0, '/opt/node'); import tx_wte as w; print(' '.join(f'{x:08X}' for x in w.cset_words(dict(amp1=0.5, phase1_deg=0, delay1=0, amp2=0.5, phase2_deg=90, delay2=3.7), 2.4e9, 15.625e6, 0)))"
 # Expected: 40000000 00000000 00004000 00002D03
 $IN_ROOTFS python3 /opt/node/tx_wte.py status
 # Expected, off the board: tx_wte: no UIO device named wte
 
 # RX beam: words of a test beam set (RX1 1.0 at 30 deg, delay 2.5; RX2 0.7 at -45 deg, delay 17.3; carrier rotation at 2.4 GHz), then status off the board
-sudo install -D -m 644 node/rx_bf.py $ROOTFS_BASE/opt/node/rx_bf.py
+sudo install -D -m 644 node/python/rx_bf.py $ROOTFS_BASE/opt/node/rx_bf.py
 $IN_ROOTFS python3 -c "import sys; sys.path.insert(0, '/opt/node'); import rx_bf as r; print(' '.join(f'{x:08X}' for x in r.bset_words(dict(amp1=1.0, phase1_deg=30, delay1=2.5, amp2=0.7, phase2_deg=-45, delay2=17.3), 2.4e9, 15.625e6, 1)))"
 # Expected: 6ED93FFF 00002002 D753B02B 00001311
 $IN_ROOTFS python3 /opt/node/rx_bf.py status
 # Expected, off the board: rx_bf: no UIO device named rx_bf
 
 # AD9361 settings: schema check of an empty params file (no radio access)
-sudo install -D -m 644 node/ad9361_config.py $ROOTFS_BASE/opt/node/ad9361_config.py
+sudo install -D -m 644 node/python/ad9361_config.py $ROOTFS_BASE/opt/node/ad9361_config.py
 $IN_ROOTFS python3 /opt/node/ad9361_config.py /dev/null --check; echo "exit code $?"
 # Expected: ad9361_config: /dev/null: missing section: [radio]
 #           exit code 2
 
 # Updates: a package with a wrong sha256, then a package that is not a tar, are refused before any write
-sudo install -D -m 644 node/node_update.py $ROOTFS_BASE/opt/node/node_update.py
+sudo install -D -m 644 node/python/node_update.py $ROOTFS_BASE/opt/node/node_update.py
 $IN_ROOTFS python3 -c "import sys, hashlib; sys.path.insert(0, '/opt/node'); import node_update as u
 for data, sha in ((b'x', '0' * 64), (b'x', hashlib.sha256(b'x').hexdigest())):
     try: u.check_package(data, sha)
@@ -1205,7 +1205,7 @@ for data, sha in ((b'x', '0' * 64), (b'x', hashlib.sha256(b'x').hexdigest())):
 
 # First boot: run in a test tree /tmp/fb of the root file system (given DNA, test key on its BOOT partition), then a
 # second run (next boot); the test tree is removed at the end
-sudo install -D -m 644 node/node_firstboot.py $ROOTFS_BASE/opt/node/node_firstboot.py
+sudo install -D -m 644 node/python/node_firstboot.py $ROOTFS_BASE/opt/node/node_firstboot.py
 $IN_ROOTFS sh -c 'R=/tmp/fb; mkdir -p $R/etc/node $R/boot && touch $R/etc/node/first-boot \
   && echo "ssh-ed25519 AAAATEST user@pc" > $R/boot/authorized_keys \
   && python3 /opt/node/node_firstboot.py --root $R --dna 1f2e3d4c5b6a798 \
@@ -1225,17 +1225,17 @@ $IN_ROOTFS sh -c 'R=/tmp/fb; mkdir -p $R/etc/node $R/boot && touch $R/etc/node/f
 #           node-firstboot: identity unchanged (node-0e59f38f, DNA 1f2e3d4c5b6a798)
 
 # Node service and its configuration; import of all its modules by the Python of the board
-sudo install -D -m 644 node/noded.py $ROOTFS_BASE/opt/node/noded.py
-sudo install -D -m 644 node/noded.toml $ROOTFS_BASE/etc/node/noded.toml
+sudo install -D -m 644 node/python/noded.py $ROOTFS_BASE/opt/node/noded.py
+sudo install -D -m 644 node/config/noded.toml $ROOTFS_BASE/etc/node/noded.toml
 $IN_ROOTFS python3 /opt/node/noded.py --help
 # Expected: usage: noded.py [-h] [--config CONFIG]
 #           noded: node service
 #           (then the options)
 
 # Services started at boot and default RX calibration (/proc mounted for systemctl, as in G4)
-sudo install -m 644 node/node-firstboot.service node/noded.service node/node-update-guard.service \
-  node/node-update-guard.timer $ROOTFS_BASE/etc/systemd/system/
-sudo install -D -m 644 node/cal_rx.toml $ROOTFS_BASE/etc/node/cal_rx.toml
+sudo install -m 644 node/systemd/node-firstboot.service node/systemd/noded.service node/systemd/node-update-guard.service \
+  node/systemd/node-update-guard.timer $ROOTFS_BASE/etc/systemd/system/
+sudo install -D -m 644 node/config/cal_rx.toml $ROOTFS_BASE/etc/node/cal_rx.toml
 sudo mount -t proc proc $ROOTFS_BASE/proc
 $IN_ROOTFS systemctl enable node-firstboot.service noded.service node-update-guard.timer
 $IN_ROOTFS systemctl is-enabled node-firstboot.service noded.service node-update-guard.timer

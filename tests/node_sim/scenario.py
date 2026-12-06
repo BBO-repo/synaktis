@@ -10,8 +10,8 @@ Needs Python 3.11 or later with numpy and pyzmq (the Python of the board has the
 127.0.0.1. Takes about 15 s on a PC, a few minutes under qemu.
 
 Usage: scenario.py NODE_DIR CONFIG RUN_DIR
-  NODE_DIR  folder of the node modules (node/ of the repository, or /opt/node)
-  CONFIG    configuration of the service (node/noded.toml, or /etc/node/noded.toml); its paths are moved into RUN_DIR
+  NODE_DIR  folder of the node modules (node/python/ of the repository, or /opt/node)
+  CONFIG    configuration of the service (node/config/noded.toml, or /etc/node/noded.toml); its paths are moved into RUN_DIR
   RUN_DIR   working folder, emptied at the start (configuration, simulated U-Boot environment, boot sets, log)
 Exit code: 0 PASS, 1 FAIL.
 """
