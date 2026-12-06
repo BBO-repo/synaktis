@@ -12,7 +12,7 @@ if {![regexp {^[0-9a-f]{8}$} $hash]} {
     puts "ERROR: expected a hash of 8 hexadecimal digits, got '$hash'"
     exit 2
 }
-open_project synaktis_zed.xpr
+open_project fpga_zed.xpr
 open_run impl_1
 set_property BITSTREAM.CONFIG.USR_ACCESS 0x$hash [current_design]
 write_bitstream -force $output

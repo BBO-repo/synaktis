@@ -1,11 +1,11 @@
 ####################################################################################
 ## Copyright (c) 2018 - 2023 Analog Devices, Inc.
 ### SPDX short identifier: BSD-1-Clause
-## Derived from ADI's projects/fmcomms2/zed/Makefile for SYNAKTIS: project name, and
-## dependencies on the SYNAKTIS files (copied with this folder next to ADI's zed/).
+## Derived from ADI's projects/fmcomms2/zed/Makefile: project name, and dependencies on our own
+## files (copied with this folder next to ADI's zed/).
 ####################################################################################
 
-PROJECT_NAME := synaktis_zed
+PROJECT_NAME := fpga_zed
 
 M_DEPS += ../common/fmcomms2_bd.tcl
 M_DEPS += ../zed/system_constr.xdc

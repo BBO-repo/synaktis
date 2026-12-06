@@ -1,4 +1,4 @@
-# SYNAKTIS constraints, added to the ADI ones (ADI's system_constr.xdc is not modified).
+# Constraints of our own design, added to the ADI ones (ADI's system_constr.xdc is not modified).
 # Pmod pins in LVCMOS33 (3.3 V banks, independent of VADJ), as in the ZedBoard master XDC.
 
 # PPS, SYNC_IN read-back, timestamped inputs

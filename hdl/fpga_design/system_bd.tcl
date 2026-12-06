@@ -27,10 +27,10 @@ ad_ip_parameter axi_ad9361 CONFIG.ADC_INIT_DELAY 23
 ad_ip_parameter axi_ad9361 CONFIG.TDD_DISABLE 1
 
 ###############################################################################
-## Our own blocks of hdl/src. This folder is copied next to ADI's zed/ (external/adi-hdl/projects/fmcomms2/zed_synaktis):
+## Our own blocks of hdl/src. This folder is copied next to ADI's zed/ (external/adi-hdl/projects/fmcomms2/zed_fpga):
 ## the block sources are taken from hdl/src of the repository, two levels above external/adi-hdl.
 ###############################################################################
-set synaktis_src [file normalize $ad_hdl_dir/../../hdl/src]
+set hdl_src [file normalize $ad_hdl_dir/../../hdl/src]
 
 # DDS and IQ correction of the ADI DAC core removed (unused: transmission by the WTE or the DMA,
 # DATA_SEL = dma); about 4,500 LUTs, 7,000 registers and 16 DSPs given back to placement, to meet 4 ns
@@ -38,8 +38,8 @@ ad_ip_parameter axi_ad9361 CONFIG.DAC_DDS_DISABLE 1
 ad_ip_parameter axi_ad9361 CONFIG.DAC_IQCORRECTION_DISABLE 1
 
 # Timebase, at 0x43C00000 (sys_timebase: DNA and BUILD_HASH served by the AXI bridge, readable without l_clk)
-add_files -norecurse -fileset sources_1 [list $synaktis_src/sys_timebase.vhd $synaktis_src/sys_timebase_bd.v]
-set_property file_type {VHDL 2008} [get_files $synaktis_src/sys_timebase.vhd]
+add_files -norecurse -fileset sources_1 [list $hdl_src/sys_timebase.vhd $hdl_src/sys_timebase_bd.v]
+set_property file_type {VHDL 2008} [get_files $hdl_src/sys_timebase.vhd]
 update_compile_order -fileset sources_1
 create_bd_cell -type module -reference sys_timebase_bd timebase
 
@@ -66,16 +66,16 @@ ad_cpu_interconnect 0x43C00000 timebase
 # dsp_polyphase_delay, equalizer dsp_fir_equalizer), at 0x43C10000, between axi_ad9361_dac_fifo and axi_ad9361;
 # it also drives the DAC FIFO read (dout_valid) to start the DMA stream at t_start; marks RX1 before
 # util_ad9361_adc_fifo. The direct ADI links are deleted, then rebuilt through the WTE.
-set synaktis_vhdl [list $synaktis_src/dsp_fixed_point_pkg.vhd $synaktis_src/tx_sine_table_pkg.vhd \
-    $synaktis_src/tx_nco.vhd $synaktis_src/tx_chirp.vhd $synaktis_src/tx_waveform_table.vhd \
-    $synaktis_src/tx_additive_pilot.vhd $synaktis_src/dsp_complex_mult.vhd \
-    $synaktis_src/dsp_fir16_pkg.vhd $synaktis_src/dsp_fir16_shared.vhd $synaktis_src/dsp_polyphase_coef_pkg.vhd \
-    $synaktis_src/dsp_polyphase_delay.vhd $synaktis_src/dsp_fir_equalizer.vhd $synaktis_src/tx_wte.vhd \
-    $synaktis_src/sys_safety.vhd $synaktis_src/rx_half_band_coef_pkg.vhd $synaktis_src/rx_half_band.vhd \
-    $synaktis_src/rx_decimator.vhd $synaktis_src/rx_bf.vhd]
-add_files -norecurse -fileset sources_1 [concat $synaktis_vhdl [list $synaktis_src/tx_wte_bd.v \
-    $synaktis_src/sys_safety_bd.v $synaktis_src/rx_bf_bd.v]]
-set_property file_type {VHDL 2008} [get_files $synaktis_vhdl]
+set hdl_vhdl [list $hdl_src/dsp_fixed_point_pkg.vhd $hdl_src/tx_sine_table_pkg.vhd \
+    $hdl_src/tx_nco.vhd $hdl_src/tx_chirp.vhd $hdl_src/tx_waveform_table.vhd \
+    $hdl_src/tx_additive_pilot.vhd $hdl_src/dsp_complex_mult.vhd \
+    $hdl_src/dsp_fir16_pkg.vhd $hdl_src/dsp_fir16_shared.vhd $hdl_src/dsp_polyphase_coef_pkg.vhd \
+    $hdl_src/dsp_polyphase_delay.vhd $hdl_src/dsp_fir_equalizer.vhd $hdl_src/tx_wte.vhd \
+    $hdl_src/sys_safety.vhd $hdl_src/rx_half_band_coef_pkg.vhd $hdl_src/rx_half_band.vhd \
+    $hdl_src/rx_decimator.vhd $hdl_src/rx_bf.vhd]
+add_files -norecurse -fileset sources_1 [concat $hdl_vhdl [list $hdl_src/tx_wte_bd.v \
+    $hdl_src/sys_safety_bd.v $hdl_src/rx_bf_bd.v]]
+set_property file_type {VHDL 2008} [get_files $hdl_vhdl]
 update_compile_order -fileset sources_1
 create_bd_cell -type module -reference tx_wte_bd wte
 

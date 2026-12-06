@@ -46,10 +46,10 @@
     adi,ensm-enable-txnrx-control-enable;
 };
 
-/* "External reference" variant, DTB zed-fmcomms3-extref.dtb compiled with -DSYNAKTIS_EXTREF: the AD9361 takes a
+/* "External reference" variant, DTB zed-fmcomms3-extref.dtb compiled with -DEXTREF: the AD9361 takes a
    40 MHz clock on XTALN (common reference, WP02) instead of its oscillator on the crystal of the FMCOMMS3.
    Chosen by boot.scr from the U-Boot variable refclk. */
-#ifdef SYNAKTIS_EXTREF
+#ifdef EXTREF
 &adc0_ad9361 {
     adi,xo-disable-use-ext-refclk-enable;
 };

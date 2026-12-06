@@ -4,7 +4,7 @@
 # then checked against the guide's "Expected" line (expect); a summary is printed at the end.
 # Generated from the guide: change G1 in the guide first, then this script.
 #
-# Usage, from the synaktis folder, in a terminal where the Vivado environment is loaded (E2), with the
+# Usage, from the repository folder, in a terminal where the Vivado environment is loaded (E2), with the
 # Python environment (E4) and the external sources (F1) ready:
 #   scripts/G1_simulate_hdl.sh            full output of every command, then the summary
 #   scripts/G1_simulate_hdl.sh --quiet    only one PASS / FAIL line per step, then the summary

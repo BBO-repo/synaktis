@@ -2,7 +2,7 @@
 # created in build/vitis_fsbl and built; Vitis generates and compiles the FSBL with it.
 # usage, from the repository folder (build/vitis_fsbl must not exist):
 #   vitis -s boot/fsbl.py
-# output: build/vitis_fsbl/synaktis_platform/export/synaktis_platform/sw/boot/fsbl.elf
+# output: build/vitis_fsbl/zed_platform/export/zed_platform/sw/boot/fsbl.elf
 import os
 import sys
 
@@ -15,7 +15,7 @@ if not os.path.isfile(xsa):
 client = vitis.create_client()
 client.set_workspace(path=os.path.abspath("build/vitis_fsbl"))
 platform = client.create_platform_component(
-    name="synaktis_platform",
+    name="zed_platform",
     hw_design=xsa,
     os="standalone",
     cpu="ps7_cortexa9_0",

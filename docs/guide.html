@@ -261,14 +261,14 @@ footer { margin-top: 60px; color: var(--muted); font-size: 13px; border-top: 1px
       <div class="t">Host PC (Windows or Linux)</div>
       <ul>
         <li>VMware Workstation Pro</li>
-        <li>Shared folder (installers, build outputs): <code>D:\synaktis-share</code> on Windows</li>
+        <li>Shared folder (installers, build outputs): <code>D:\vm-share</code> on Windows</li>
         <li>SD card writer</li>
       </ul>
       <div class="box vm">
         <div class="t">Ubuntu 22.04 VM</div>
         <ul>
           <li>AMD Vivado / Vitis, ARM cross-compiler</li>
-          <li>Repository <code>~/synaktis</code>: everything is built here</li>
+          <li>The cloned repository (D1): everything is built here</li>
           <li>Shared folder seen as <code>/mnt/share</code></li>
         </ul>
       </div>
@@ -280,7 +280,7 @@ footer { margin-top: 60px; color: var(--muted); font-size: 13px; border-top: 1px
       <div>SD card</div>
     </div>
     <div class="box board">
-      <div class="t">SYNAKTIS node</div>
+      <div class="t">Node</div>
       <ul>
         <li>ZedBoard (Zynq-7020)</li>
         <li>AD-FMCOMMS3 (AD9361)</li>
@@ -289,7 +289,7 @@ footer { margin-top: 60px; color: var(--muted); font-size: 13px; border-top: 1px
     </div>
   </div>
   <div class="note">
-    <p><strong>Rule:</strong> build only inside the VM disk (<code>~/synaktis</code>), never on the shared folder. The shared folder is reached through the VMware tools and, on Windows, sits on NTFS (no symbolic links, no executable bit, case-insensitive): Vivado, kernel and root file system builds fail or crawl there.</p>
+    <p><strong>Rule:</strong> build only inside the VM disk (the cloned repository), never on the shared folder. The shared folder is reached through the VMware tools and, on Windows, sits on NTFS (no symbolic links, no executable bit, case-insensitive): Vivado, kernel and root file system builds fail or crawl there.</p>
     <p>If you also want the repository on the host, make a <strong>second clone</strong> there and keep both in sync with <code>git push</code> / <code>git pull</code> through GitHub. Never copy files between the two, and never put a working copy on the shared folder.</p>
   </div>
 </section>
@@ -363,7 +363,7 @@ footer { margin-top: 60px; color: var(--muted); font-size: 13px; border-top: 1px
 <div class="step" data-step="a5">
   <div class="step-head"><h3><span class="num">A1a.5</span>Prepare the shared folder</h3><span class="badge draft">draft</span></div>
   <p>Create this tree on a disk with enough space (the example uses <code>D:</code>):</p>
-  <div class="code"><pre>D:\synaktis-share\
+  <div class="code"><pre>D:\vm-share\
 ├── installers\      AMD installers + SHA256SUMS   (provided separately)
 ├── sources-cache\   pinned archives of external sources
 └── out\             build outputs (SD card image, reports)</pre></div>
@@ -449,7 +449,7 @@ vmware &amp;</pre></div>
     <tr><td>Hardware compatibility</td><td>Keep the default (<strong>Workstation 25H2 or later</strong> with release 26H1u1). Every PC that opens the VM needs at least that release: on an older Workstation, pick its version here instead.</td></tr>
     <tr><td>Guest OS installation</td><td><strong>I will install the operating system later</strong></td></tr>
     <tr><td>Guest OS</td><td>Linux → Ubuntu 64-bit</td></tr>
-    <tr><td>Name</td><td><code>synaktis-dev</code></td></tr>
+    <tr><td>Name</td><td><code>dev-vm</code></td></tr>
     <tr><td>Firmware</td><td>UEFI</td></tr>
     <tr><td>Processors</td><td>1 processor × <strong>half the host's logical processors, at most 8</strong> (8 on a 16-thread CPU, 4 on an 8-thread one). Windows: <em>Task Manager</em> → <em>Performance</em> → <em>CPU</em> → <em>Logical processors</em>. Linux: <code>nproc</code>.</td></tr>
     <tr><td>Memory</td><td>About half the host's RAM, at least 16 GB: <strong>16 GB</strong> on a 32 GB host, <strong>32 GB</strong> on a 64 GB host. Can be changed later with the VM powered off.</td></tr>
@@ -464,7 +464,7 @@ vmware &amp;</pre></div>
     <li><em>CD/DVD</em>: <em>Use ISO image file</em> → the Ubuntu ISO from A4, <em>Connect at power on</em> ticked;</li>
     <li><em>USB Controller</em>: USB compatibility <strong>USB 3.1</strong>;</li>
     <li><em>Display</em>: untick <strong>Accelerate 3D graphics</strong>. With it, Ubuntu often hangs on a black screen at boot, right after the <code>fsck</code> line; Vivado does not need 3D;</li>
-    <li><em>Options</em> → <em>Shared Folders</em>: <strong>Always enabled</strong>, add <code>D:\synaktis-share</code> with the name <code>share</code>.</li>
+    <li><em>Options</em> → <em>Shared Folders</em>: <strong>Always enabled</strong>, add <code>D:\vm-share</code> with the name <code>share</code>.</li>
   </ul>
 </div>
 
@@ -479,7 +479,7 @@ vmware &amp;</pre></div>
     <li>Language: <strong>English (US)</strong>: the AMD tools expect an English <code>en_US.UTF-8</code> locale; pick your keyboard layout separately.</li>
     <li><em>Normal installation</em>, tick <em>Download updates while installing</em>. Leave <em>Install third-party software for graphics and Wi-Fi hardware…</em> unticked: a VM has neither.</li>
     <li><em>Erase disk and install Ubuntu</em>: this is the VM disk only, not your PC.</li>
-    <li>User name: <code>dev</code>, computer name: <code>synaktis-dev</code>.</li>
+    <li>User name: <code>dev</code>, computer name: <code>dev-vm</code>.</li>
   </ul>
   <p>At the end, reboot and log in.</p>
   <span class="where vmw">VMware</span>
@@ -519,9 +519,9 @@ ls /mnt/share</pre></div>
 
 <div class="step" data-step="src1">
   <div class="step-head"><h3><span class="num">D1</span>Clone the repository</h3><span class="badge ready">ready</span></div>
-  <p>Clone the repository in a dedicated folder on the VM disk:</p>
+  <p>Clone the repository on the VM disk, then go into the folder it creates (named after the repository): every command of this guide runs from there.</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
-  <div class="code"><pre>git clone git@github.com:BBO-repo/synaktis.git ~/synaktis</pre></div>
+  <div class="code"><pre>git clone git@github.com:BBO-repo/synaktis.git</pre></div>
 </div>
 
 
@@ -606,9 +606,9 @@ du -sh /tools/Xilinx</pre></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <div class="code"><pre>cat &gt;&gt; ~/.bashrc &lt;&lt;'EOF'
 
-# AMD Vivado 2025.2 (synaktis): xvhdl, xelab, xsim, vivado, bootgen in every terminal
+# AMD Vivado 2025.2 (this repository): xvhdl, xelab, xsim, vivado, bootgen in every terminal
 [ -f /tools/Xilinx/2025.2/Vivado/settings64.sh ] &amp;&amp; source /tools/Xilinx/2025.2/Vivado/settings64.sh
-# AMD Vitis 2025.2 (synaktis): its environment loaded only for the vitis command, in a subshell
+# AMD Vitis 2025.2 (this repository): its environment loaded only for the vitis command, in a subshell
 vitis() { ( source /tools/Xilinx/2025.2/Vitis/settings64.sh &amp;&amp; command vitis "$@" ); }
 EOF
 source ~/.bashrc
@@ -670,7 +670,7 @@ build/uv/bin/uv pip install --python .venv numpy scipy
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
     <summary>Commands (click to show or hide)</summary>
-    <div class="code"><pre># Run from the cloned synaktis folder: the sources go to its external/ subfolder
+    <div class="code"><pre># Run from the cloned repository folder: the sources go to its external/ subfolder
 mkdir -p external
 cd external
 
@@ -689,7 +689,7 @@ git init -q u-boot-xlnx
 git -C u-boot-xlnx fetch --depth 1 https://github.com/Xilinx/u-boot-xlnx.git c4abf697920c6b4a2f3e24da5721fb27fa2e4ce6
 git -C u-boot-xlnx checkout -q FETCH_HEAD
 
-# Check: commit of each source, then back to the synaktis folder
+# Check: commit of each source, then back to the repository folder
 for d in adi-hdl linux u-boot-xlnx; do echo "$d $(git -C $d log -1 --format=%h)"; done
 cd ..</pre></div>
   </details>
@@ -893,10 +893,10 @@ scripts/G1_simulate_hdl.sh</pre></div>
   <p>Assemble the blocks of <code>hdl/src</code> around the ADI reference design for the ZedBoard and the AD-FMCOMMS3, then build the bitstream and the XSA. The files of the FPGA design are in <code>hdl/fpga_design</code>. Run the commands from the repository folder, in a terminal where the Vivado environment is loaded (E2); outputs go to <code>build/fpga</code> (ignored by git).</p>
   <div class="tbl"><table>
     <tr><th>File</th><th>Role</th><th>Check</th><th>Expected</th></tr>
-    <tr><td><code>hdl/fpga_design/system_top.v</code></td><td>Top level: ADI reference top (DDR, MIO, AD9361 LVDS, SPI, GPIO) plus the SYNAKTIS pins (PPS, timestamped inputs, interlock, emergency stop, RF outputs, MCS gate on SYNC_IN)</td><td>Compile only for now; checked by the build</td><td><code>analyzing module system_top</code>, no <code>ERROR</code></td></tr>
-    <tr><td><code>hdl/fpga_design/system_top.xdc</code></td><td>SYNAKTIS constraints added to ADI's: pins of the Pmods JB, JC, JD (LVCMOS33), MCS gate delay, clock domain crossings of the AXI bridges (timebase, WTE, rx_bf) and of the safety block</td><td>Checked by the build: no <code>No cells matched</code> warning on these constraints, timing met</td><td>No line printed by the <code>No cells matched</code> check; <code>All user specified timing constraints are met</code></td></tr>
+    <tr><td><code>hdl/fpga_design/system_top.v</code></td><td>Top level: ADI reference top (DDR, MIO, AD9361 LVDS, SPI, GPIO) plus our own pins (PPS, timestamped inputs, interlock, emergency stop, RF outputs, MCS gate on SYNC_IN)</td><td>Compile only for now; checked by the build</td><td><code>analyzing module system_top</code>, no <code>ERROR</code></td></tr>
+    <tr><td><code>hdl/fpga_design/system_top.xdc</code></td><td>Constraints of our own design, added to ADI's: pins of the Pmods JB, JC, JD (LVCMOS33), MCS gate delay, clock domain crossings of the AXI bridges (timebase, WTE, rx_bf) and of the safety block</td><td>Checked by the build: no <code>No cells matched</code> warning on these constraints, timing met</td><td>No line printed by the <code>No cells matched</code> check; <code>All user specified timing constraints are met</code></td></tr>
     <tr><td><code>hdl/fpga_design/system_bd.tcl</code></td><td>Block design: ADI's fmcomms2/zed part (sysid build time frozen at 0), then our own FPGA blocks from <code>hdl/src</code>: timebase, time counter and event timestamps (<code>0x43C00000</code>); WTE, waveform and timing engine, which generates the transmitted waveforms and times them (<code>0x43C10000</code>); rx_bf, receive beamformer, which combines the two receive channels into a beam (<code>0x43C20000</code>); safety, which gates the RF control outputs from the interlock and emergency stop inputs (<code>0x43C40000</code>); and a second DMA that sends the beam to memory (<code>0x7C440000</code>, port HP3), with the DAC and ADC paths rewired through them</td><td>Checked by the build</td><td><code>make</code> ends without error</td></tr>
-    <tr><td><code>hdl/fpga_design/system_project.tcl</code>, <code>Makefile</code></td><td>ADI project files of fmcomms2/zed, adapted: project <code>synaktis_zed</code>, SYNAKTIS top and constraints, implementation strategy, dependencies on <code>hdl/src</code></td><td>Checked by the build</td><td><code>make</code> ends without error</td></tr>
+    <tr><td><code>hdl/fpga_design/system_project.tcl</code>, <code>Makefile</code></td><td>ADI project files of fmcomms2/zed, adapted: project <code>fpga_zed</code>, our own top level and constraints, implementation strategy, dependencies on <code>hdl/src</code></td><td>Checked by the build</td><td><code>make</code> ends without error</td></tr>
     <tr><td><code>hdl/fpga_design/write_bitstream_hash.tcl</code></td><td>Rewrites the bitstream with BUILD_HASH (hash of the design sources) in USR_ACCESS, read by the timebase at <code>0x60</code>; placement and routing unchanged</td><td>Run after the build</td><td><code>BIT_HASH</code> followed by the hash</td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
@@ -904,21 +904,21 @@ scripts/G1_simulate_hdl.sh</pre></div>
     <summary>Commands (click to show or hide)</summary>
     <div class="code"><pre>mkdir -p build/fpga
 
-# Top level (ADI reference top plus the SYNAKTIS pins): compile only for now, checked by the build
+# Top level (ADI reference top plus our own pins): compile only for now, checked by the build
 (cd build/fpga &amp;&amp; xvlog ../../hdl/fpga_design/system_top.v)
 # Expected: INFO: [VRFC 10-311] analyzing module system_top, no ERROR
 
 # ADI project next to ADI's zed/: the fpga_design folder copied into it (dates kept: make rebuilds only if a source changed)
-FPGA_PROJECT_DIR=external/adi-hdl/projects/fmcomms2/zed_synaktis
+FPGA_PROJECT_DIR=external/adi-hdl/projects/fmcomms2/zed_fpga
 mkdir -p $FPGA_PROJECT_DIR &amp;&amp; cp -p hdl/fpga_design/* $FPGA_PROJECT_DIR/
 # Build: ADI IP libraries (first time only), synthesis, implementation, bitstream and XSA (60 to 90 minutes)
 (cd $FPGA_PROJECT_DIR &amp;&amp; ADI_IGNORE_VERSION_CHECK=1 make)
-# Expected: ends without error (log in $FPGA_PROJECT_DIR/synaktis_zed_vivado.log)
+# Expected: ends without error (log in $FPGA_PROJECT_DIR/fpga_zed_vivado.log)
 grep "timing constraints are met" $FPGA_PROJECT_DIR/timing_impl.log
 # Expected: All user specified timing constraints are met.
 grep -A12 "Intra Clock Table" $FPGA_PROJECT_DIR/timing_impl.log | grep -E "^(rx_clk|clk_fpga_0) "
 # Expected: WNS (1st column) and WHS (5th column) &gt;= 0; with Vivado 2025.2: rx_clk 0.045 / 0.009, clk_fpga_0 0.402 / 0.048
-grep -h "No cells matched" $FPGA_PROJECT_DIR/synaktis_zed.runs/*/runme.log | grep system_top.xdc
+grep -h "No cells matched" $FPGA_PROJECT_DIR/fpga_zed.runs/*/runme.log | grep system_top.xdc
 # Expected: nothing printed
 
 # BUILD_HASH: first 8 digits of the sha256 of the design sources (hdl/fpga_design and hdl/src)
@@ -926,7 +926,7 @@ HASH=$(sha256sum hdl/fpga_design/* hdl/src/* | sha256sum | cut -c1-8)
 # Bitstream rewritten with BUILD_HASH in USR_ACCESS, and XSA, into build/fpga
 OUT=$PWD/build/fpga
 (cd $FPGA_PROJECT_DIR &amp;&amp; vivado -mode batch -nojournal -nolog -source write_bitstream_hash.tcl -tclargs $HASH $OUT/system_top.bit) | grep "^BIT_HASH"
-cp $FPGA_PROJECT_DIR/synaktis_zed.sdk/system_top.xsa $OUT/
+cp $FPGA_PROJECT_DIR/fpga_zed.sdk/system_top.xsa $OUT/
 # Expected: BIT_HASH &lt;hash&gt; .../build/fpga/system_top.bit</pre></div>
   </details>
 </div>
@@ -934,13 +934,13 @@ cp $FPGA_PROJECT_DIR/synaktis_zed.sdk/system_top.xsa $OUT/
   <div class="step-head"><h3><span class="num">G3</span>Build the boot files, kernel and device tree</h3><span class="badge ready">ready</span></div>
   <p>The board boots from the SD card. The elements below are listed in boot order; G2 produced the bitstream and the XSA, G3 produces the FSBL, U-Boot, <code>boot.scr</code>, the kernel and the DTBs, G4 builds the root file system and puts everything on the SD card.</p>
   <div class="tbl"><table>
-    <tr><th>#</th><th>Element</th><th>What it is</th><th>Role in SYNAKTIS</th></tr>
+    <tr><th>#</th><th>Element</th><th>What it is</th><th>Role here</th></tr>
     <tr><td>0</td><td>BootROM</td><td>Code inside the Zynq, not built</td><td>At power-up, reads <code>BOOT.BIN</code> from the SD card and starts the FSBL</td></tr>
     <tr><td>1</td><td>FSBL (First Stage Boot Loader)</td><td>Small bare-metal program, generated by Vitis from the XSA</td><td>Sets up the processor (clocks, DDR, MIO), then starts U-Boot. <code>BOOT.BIN</code> = FSBL + U-Boot</td></tr>
     <tr><td>2</td><td>U-Boot and <code>boot.scr</code></td><td>Boot loader, and the script it runs</td><td><code>boot.scr</code> loads the bitstream into the FPGA, then the kernel and the DTB, from the boot set <code>current/</code> (or <code>previous/</code> if the boot of a new set fails), and starts Linux</td></tr>
     <tr><td>3</td><td>Kernel (<code>zImage</code>)</td><td>Linux kernel, ADI version</td><td>Drives the hardware: AD9361 through IIO, ADI DMAs; the FMCOMMS3 shows up in <code>/sys/bus/iio</code></td></tr>
     <tr><td>4</td><td>DTB (Device Tree Blob)</td><td>Compiled description of the hardware, from a <code>.dts</code></td><td>Tells the kernel what exists and where: AD9361 on SPI, DMAs, our own FPGA blocks at <code>0x43C…</code> (timebase, WTE, rx_bf, safety, see G2), reference clock. Two variants: <code>xo</code> and <code>extref</code>, chosen by <code>boot.scr</code></td></tr>
-    <tr><td>5</td><td>Root file system</td><td>The Linux file tree (<code>/bin</code>, <code>/etc</code>, <code>/usr</code>…), on the second partition of the SD card</td><td>User programs, including the SYNAKTIS tools, and the configuration (network, service started at boot). Built in G4</td></tr>
+    <tr><td>5</td><td>Root file system</td><td>The Linux file tree (<code>/bin</code>, <code>/etc</code>, <code>/usr</code>…), on the second partition of the SD card</td><td>User programs, including the node software (G5), and the configuration (network, service started at boot). Built in G4</td></tr>
   </table></div>
   <p><strong>DTB <code>xo</code> and DTB <code>extref</code>.</strong> The same <code>.dts</code> is compiled twice; the only difference is the source of the 40 MHz reference clock of the AD9361.</p>
   <div class="tbl"><table>
@@ -960,20 +960,20 @@ cp $FPGA_PROJECT_DIR/synaktis_zed.sdk/system_top.xsa $OUT/
   <div class="tbl"><table>
     <tr><th>File</th><th>Role</th><th>Check</th><th>Expected</th></tr>
     <tr><td><code>kernel/zed-fmcomms3.dts</code></td><td>Device tree: ADI's ZedBoard + FMCOMMS3 one, plus our own FPGA blocks (G2) declared as generic UIO devices, so that user programs can access their registers: timebase, WTE, rx_bf, second DMA and its 32 MiB buffer, safety, ENSM driven by pins, <code>extref</code> variant</td><td>Compiled twice; external reference option and UIO devices counted in each DTB</td><td><code>xo</code>: 0 and 5; <code>extref</code>: 1 and 5</td></tr>
-    <tr><td><code>kernel/synaktis.config</code></td><td>Additions to ADI's kernel configuration <code>zynq_xcomm_adv7511_defconfig</code>: generic UIO (user programs access the registers of our own FPGA blocks: timebase, WTE, rx_bf, safety), options required by systemd, file systems and network</td><td>Options found in the final configuration; kernel built</td><td><code>17</code>; <code>zImage</code> of about 8.5 MiB</td></tr>
+    <tr><td><code>kernel/node.config</code></td><td>Additions to ADI's kernel configuration <code>zynq_xcomm_adv7511_defconfig</code>: generic UIO (user programs access the registers of our own FPGA blocks: timebase, WTE, rx_bf, safety), options required by systemd, file systems and network</td><td>Options found in the final configuration; kernel built</td><td><code>17</code>; <code>zImage</code> of about 8.5 MiB</td></tr>
     <tr><td>(no file: options in the commands)</td><td>U-Boot: AMD's generic Zynq configuration <code>xilinx_zynq_virt_defconfig</code>, plus <code>fpga loadb</code> (loads the bitstream), boot counter (fallback to <code>previous/</code>), ZedBoard device tree; EFI capsule tool disabled (unused, it would need GnuTLS)</td><td>Options found in the final configuration; U-Boot built</td><td>The 4 lines of the options; <code>u-boot.elf</code> of about 1 MiB</td></tr>
     <tr><td><code>boot/fsbl.py</code></td><td>Vitis script: creates a standalone platform from <code>build/fpga/system_top.xsa</code> (first Cortex-A9) in <code>build/vitis_fsbl</code> and builds it; Vitis generates and compiles the FSBL with it</td><td>Run with <code>vitis -s</code></td><td><code>fsbl OK</code>; <code>fsbl.elf</code> of about 570 KiB</td></tr>
     <tr><td><code>boot/boot.bif</code></td><td>Content of <code>BOOT.BIN</code>: FSBL, then U-Boot</td><td><code>bootgen</code></td><td><code>Bootimage generated successfully</code></td></tr>
-    <tr><td><code>boot/boot.cmd</code></td><td>U-Boot script, turned into <code>boot.scr</code>: creates the U-Boot environment on the first boot, picks the boot set (<code>current/</code> or <code>previous/</code>) and the DTB (<code>refclk</code>), loads the bitstream into the FPGA, then the kernel and the DTB, and starts Linux</td><td><code>mkimage</code></td><td><code>Image Name: SYNAKTIS boot</code>, <code>Script File</code></td></tr>
+    <tr><td><code>boot/boot.cmd</code></td><td>U-Boot script, turned into <code>boot.scr</code>: creates the U-Boot environment on the first boot, picks the boot set (<code>current/</code> or <code>previous/</code>) and the DTB (<code>refclk</code>), loads the bitstream into the FPGA, then the kernel and the DTB, and starts Linux</td><td><code>mkimage</code></td><td><code>Image Name: node boot</code>, <code>Script File</code></td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
     <summary>Commands (click to show or hide)</summary>
     <div class="code"><pre>mkdir -p build/boot
 
-# Device tree, two variants: xo (crystal of the FMCOMMS3) and extref (external reference, -DSYNAKTIS_EXTREF)
+# Device tree, two variants: xo (crystal of the FMCOMMS3) and extref (external reference, -DEXTREF)
 for v in xo extref; do
-  def=""; [ $v = extref ] &amp;&amp; def=-DSYNAKTIS_EXTREF
+  def=""; [ $v = extref ] &amp;&amp; def=-DEXTREF
   cpp -nostdinc -undef -x assembler-with-cpp -D__DTS__ $def \
     -I external/linux/include -I external/linux/arch/arm/boot/dts -I external/linux/arch/arm/boot/dts/xilinx \
     kernel/zed-fmcomms3.dts -o build/boot/zed-fmcomms3-$v.pre.dts
@@ -986,10 +986,10 @@ done
 KERNEL_BUILD_DIR=$PWD/build/linux
 KMAKE="make -C external/linux O=$KERNEL_BUILD_DIR ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf-"
 $KMAKE zynq_xcomm_adv7511_defconfig
-external/linux/scripts/kconfig/merge_config.sh -m -O $KERNEL_BUILD_DIR $KERNEL_BUILD_DIR/.config kernel/synaktis.config
+external/linux/scripts/kconfig/merge_config.sh -m -O $KERNEL_BUILD_DIR $KERNEL_BUILD_DIR/.config kernel/node.config
 $KMAKE olddefconfig
-grep -c -x -f &lt;(grep '^CONFIG_' kernel/synaktis.config) $KERNEL_BUILD_DIR/.config
-# Expected: 17 (all the options of kernel/synaktis.config kept)
+grep -c -x -f &lt;(grep '^CONFIG_' kernel/node.config) $KERNEL_BUILD_DIR/.config
+# Expected: 17 (all the options of kernel/node.config kept)
 $KMAKE -j$(nproc) zImage modules &gt; build/linux.log 2&gt;&amp;1 &amp;&amp; echo "kernel OK" || tail -20 build/linux.log
 cp $KERNEL_BUILD_DIR/arch/arm/boot/zImage build/boot/ &amp;&amp; ls -l build/boot/zImage
 # Expected: kernel OK (full log in build/linux.log), then build/boot/zImage of about 8.5 MiB
@@ -1010,14 +1010,14 @@ cp $UBOOT_BUILD_DIR/u-boot.elf build/boot/ &amp;&amp; ls -l build/boot/u-boot.el
 # FSBL, generated by Vitis from the XSA of G2 (new Vitis workspace each time, about 5 minutes)
 rm -rf build/vitis_fsbl
 vitis -s boot/fsbl.py &gt; build/fsbl.log 2&gt;&amp;1 &amp;&amp; echo "fsbl OK" || tail -20 build/fsbl.log
-cp build/vitis_fsbl/synaktis_platform/export/synaktis_platform/sw/boot/fsbl.elf build/boot/ &amp;&amp; ls -l build/boot/fsbl.elf
+cp build/vitis_fsbl/zed_platform/export/zed_platform/sw/boot/fsbl.elf build/boot/ &amp;&amp; ls -l build/boot/fsbl.elf
 # Expected: fsbl OK (full log in build/fsbl.log), then build/boot/fsbl.elf of about 570 KiB
 
 # BOOT.BIN (FSBL + U-Boot) and boot.scr (U-Boot script)
 bootgen -arch zynq -image boot/boot.bif -o build/boot/BOOT.BIN -w on | grep -i "success\|error"
 # Expected: [INFO]   : Bootimage generated successfully
-mkimage -A arm -T script -C none -n "SYNAKTIS boot" -d boot/boot.cmd build/boot/boot.scr | head -2
-# Expected: Image Name:   SYNAKTIS boot, then Created: ...
+mkimage -A arm -T script -C none -n "node boot" -d boot/boot.cmd build/boot/boot.scr | head -2
+# Expected: Image Name:   node boot, then Created: ...
 ls build/boot
 # Expected: BOOT.BIN boot.scr fsbl.elf u-boot.elf zImage zed-fmcomms3-extref.dtb zed-fmcomms3-xo.dtb (and the two .pre.dts)</pre></div>
   </details>
@@ -1027,8 +1027,8 @@ ls build/boot
 # Expected, at the end: G3: 5 passed, 0 failed</pre></div>
 </div>
 <div class="step" data-step="build3">
-  <div class="step-head"><h3><span class="num">G4</span>Build the root file system and the SD card image into <code>/mnt/share/out</code></h3><span class="badge draft">draft</span></div>
-  <p>The root file system is a Debian 13 (<code>trixie</code>) for 32-bit ARM (<code>armhf</code>), built with <code>debootstrap</code>; the ARM programs run in the VM through <code>qemu-arm-static</code>. Run the commands from the repository folder. The files under <code>build/rootfs</code> belong to root: remove them with <code>sudo rm -rf build/rootfs</code>, after checking that nothing is mounted inside (<code>mount | grep build/rootfs</code> prints nothing).</p>
+  <div class="step-head"><h3><span class="num">G4</span>Build the root file system</h3><span class="badge draft">draft</span></div>
+  <p>The root file system is a Debian 13 (<code>trixie</code>) for 32-bit ARM (<code>armhf</code>), built with <code>debootstrap</code>; the ARM programs run in the VM through <code>qemu-arm-static</code>. The node software is added in G5, and the SD card image is assembled in G6. Run the commands from the repository folder. The files under <code>build/rootfs</code> belong to root: remove them with <code>sudo rm -rf build/rootfs</code>, after checking that nothing is mounted inside (<code>mount | grep build/rootfs</code> prints nothing).</p>
   <div class="tbl"><table>
     <tr><th>Part</th><th>Role</th><th>Check</th><th>Expected</th></tr>
     <tr><td>Debian archive keys</td><td>Ubuntu 22.04 has no keys for Debian 13: the <code>debian-archive-keyring</code> package of Debian 13 is downloaded, checked against its SHA-256, and unpacked into <code>build/rootfs/keyring</code>, without installing it on the system</td><td><code>sha256sum -c</code></td><td><code>OK</code></td></tr>
@@ -1039,7 +1039,7 @@ ls build/boot
     <tr><td><code>rootfs/20-eth0.network</code></td><td>Ethernet <code>end0</code> in DHCP (dnsmasq of the PC), link-local address as fallback, no fixed address</td></tr>
     <tr><td>chrony</td><td>NTP server: the PC, <code>192.168.2.1</code></td></tr>
     <tr><td><code>rootfs/fw_env.config</code></td><td>Location of the U-Boot environment on <code>/boot</code>, for <code>fw_printenv</code> and <code>fw_setenv</code> (update, rollback, <code>refclk</code>)</td></tr>
-    <tr><td><code>rootfs/synaktis-watchdog.conf</code></td><td>Hardware watchdog of the Zynq kicked by systemd: a frozen board reboots within 30 s</td></tr>
+    <tr><td><code>rootfs/node-watchdog.conf</code></td><td>Hardware watchdog of the Zynq kicked by systemd: a frozen board reboots within 30 s</td></tr>
     <tr><td>Kernel modules, services</td><td>Modules of <code>build/linux</code> (G3) installed; network, SSH, mDNS, NTP and IIO server enabled at boot; no SSH key in the image (see part H)</td><td><code>ls</code> of the modules folder</td><td><code>6.12.0-g40201abd70d8</code> (kernel version)</td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
@@ -1095,16 +1095,30 @@ echo node-new | sudo tee $ROOTFS_BASE/etc/hostname &gt; /dev/null
 printf '127.0.0.1 localhost\n127.0.1.1 node-new\n' | sudo tee $ROOTFS_BASE/etc/hosts &gt; /dev/null
 # U-Boot environment and hardware watchdog
 sudo install -m 644 rootfs/fw_env.config $ROOTFS_BASE/etc/fw_env.config
-sudo install -D -m 644 rootfs/synaktis-watchdog.conf $ROOTFS_BASE/etc/systemd/system.conf.d/synaktis-watchdog.conf
+sudo install -D -m 644 rootfs/node-watchdog.conf $ROOTFS_BASE/etc/systemd/system.conf.d/node-watchdog.conf
 # Kernel modules (G3), installed with their index (depmod)
 sudo make -C external/linux O=$PWD/build/linux ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- \
   INSTALL_MOD_PATH=$PWD/$ROOTFS_BASE modules_install &gt; /dev/null
 ls $ROOTFS_BASE/lib/modules
 # Expected: 6.12.0-g40201abd70d8 (kernel version)
-# Services enabled at boot; no questions on the console at the first boot
-sudo chroot $ROOTFS_BASE systemctl enable systemd-networkd ssh avahi-daemon chrony iiod
-sudo chroot $ROOTFS_BASE systemctl mask systemd-firstboot.service</pre></div>
+# Services enabled at boot; no questions on the console at the first boot (/proc mounted, C locale: no warnings)
+sudo mount -t proc proc $ROOTFS_BASE/proc
+IN_ROOTFS="sudo chroot $ROOTFS_BASE env LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive"
+$IN_ROOTFS systemctl enable systemd-networkd ssh avahi-daemon chrony iiod
+$IN_ROOTFS systemctl mask systemd-firstboot.service
+sudo umount $ROOTFS_BASE/proc
+# Expected: Created symlink lines (networkd, then systemd-firstboot.service → /dev/null), no error
+cat $ROOTFS_BASE/etc/fstab $ROOTFS_BASE/etc/hostname; ls $ROOTFS_BASE/etc/systemd/network
+# Expected: the 2 lines of fstab, node-new, 20-eth0.network</pre></div>
   </details>
+</div>
+
+<div class="step" data-step="build4">
+  <div class="step-head"><h3><span class="num">G5</span>Port and install the node software</h3><span class="badge draft">draft</span></div>
+  <p>The software that runs on the board, in <code>node/</code> of the repository, installed in <code>/opt/node</code> of the root file system: register access to our own FPGA blocks (timebase, WTE, rx_bf, safety), AD9361 control, node identity derived from the Zynq DNA, update and rollback, and the node service (ZeroMQ) driven by the PC. Each file is checked in the VM (Python compilation, imports, off-board modes); the board test comes in part H.</p>
+</div>
+<div class="step todo-step" data-step="build5">
+  <div class="step-head"><h3><span class="num">G6</span>Assemble the SD card image into <code>/mnt/share/out</code></h3><span class="badge todo">to be written</span></div>
 </div>
 
 <!-- ============================ PART H ============================ -->
@@ -1129,7 +1143,7 @@ sudo chroot $ROOTFS_BASE systemctl mask systemd-firstboot.service</pre></div>
 <p class="part-intro">Running a node and the PC tools.</p>
 
 <div class="step todo-step" data-step="use1">
-  <div class="step-head"><h3><span class="num">I1</span>Control the node with <code>synaktis-ctl</code></h3><span class="badge todo">to be written</span></div>
+  <div class="step-head"><h3><span class="num">I1</span>Control the node with <code>node-ctl</code></h3><span class="badge todo">to be written</span></div>
 </div>
 <div class="step todo-step" data-step="use2">
   <div class="step-head"><h3><span class="num">I2</span>Capture and analyse IQ data on the PC</h3><span class="badge todo">to be written</span></div>
@@ -1142,20 +1156,20 @@ sudo chroot $ROOTFS_BASE systemctl mask systemd-firstboot.service</pre></div>
   <tr><td>Everything in the VM is slow, Vivado synthesis takes ages</td><td>Windows host: the Windows hypervisor is running, see <a href="#step-a2">A1a.2</a>. Linux host: see <a href="#step-lin2">A2.2</a>.</td></tr>
   <tr><td>The VM often hangs at boot on a black screen, right after <code>/dev/nvme0n1p3: clean, …</code></td><td>The graphical login (GDM) fails to start. VM off: <em>Settings</em> → <em>Display</em> → untick <em>Accelerate 3D graphics</em> (<a href="#step-b1">B1</a>). To check the VM is alive meanwhile: hold <kbd>Ctrl</kbd>+<kbd>Alt</kbd>, press and release <kbd>Space</kbd>, then press <kbd>F3</kbd> for a text console. If the hang persists, set <code>WaylandEnable=false</code> in <code>/etc/gdm3/custom.conf</code> and reboot.</td></tr>
   <tr><td><code>/mnt/share</code> is empty</td><td>Shared folders are disabled in the VM settings (<a href="#step-b1">B1</a>), or open-vm-tools is missing (<a href="#step-c2">C2</a>). Then run <code>sudo mount /mnt/share</code>.</td></tr>
-  <tr><td>Build fails with odd file or link errors</td><td>The build runs on the shared folder. Work in <code>~/synaktis</code> only.</td></tr>
+  <tr><td>Build fails with odd file or link errors</td><td>The build runs on the shared folder. Work in the cloned repository, on the VM disk, only.</td></tr>
   <tr><td>G2: <code>make: *** No targets specified and no makefile found</code></td><td>The clone is not up to date: <code>hdl/fpga_design/Makefile</code> is missing. Run <code>git pull</code>, then the G2 commands again.</td></tr>
   <tr><td>G2: timing not met (WNS or WHS &lt; 0 on <code>rx_clk</code>) after a change in <code>hdl/src</code></td><td>The margin at 4 ns is about 0.05 to 0.1 ns, and placement is deterministic for a given strategy: a small HDL change can tip it. Try another strategy in <code>hdl/fpga_design/system_project.tcl</code> (<code>Performance_Auto_1</code>, <code>Performance_ExplorePostRoutePhysOpt</code>, <code>Performance_NetDelay_low</code>, <code>Performance_WLBlockPlacement</code>…), then run G2 again. The WP01 script <code>impl_multi.tcl</code>, which tries several strategies in parallel, can be ported if this becomes frequent.</td></tr>
 </table></div>
 
 <footer>
-  SYNAKTIS setup guide · draft 0.1 · 2026-11-29 · steps marked <em>to be written</em> will be filled in as the setup is validated.
+  Setup guide · draft 0.1 · 2026-11-29 · steps marked <em>to be written</em> will be filled in as the setup is validated.
 </footer>
 </main>
 </div>
 
 <script>
 (function () {
-  var KEY = 'synaktis-guide-done';
+  var KEY = 'guide-done';
   var store = {
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -1171,11 +1185,11 @@ sudo chroot $ROOTFS_BASE systemctl mask systemd-firstboot.service</pre></div>
     else document.documentElement.setAttribute('data-theme', t);
     themeBtn.textContent = 'Theme: ' + t;
   }
-  var theme = store.get('synaktis-guide-theme') || 'auto';
+  var theme = store.get('guide-theme') || 'auto';
   applyTheme(theme);
   themeBtn.addEventListener('click', function () {
     theme = themes[(themes.indexOf(theme) + 1) % themes.length];
-    store.set('synaktis-guide-theme', theme);
+    store.set('guide-theme', theme);
     applyTheme(theme);
   });
 
@@ -1190,7 +1204,7 @@ sudo chroot $ROOTFS_BASE systemctl mask systemd-firstboot.service</pre></div>
     }
     document.body.classList.toggle('toc-hidden', !visible);
     tocShow.hidden = visible;
-    if (save) store.set('synaktis-guide-toc', visible ? 'shown' : 'hidden');
+    if (save) store.set('guide-toc', visible ? 'shown' : 'hidden');
   }
   function applyTocMode() {
     document.body.classList.remove('toc-open');
@@ -1198,7 +1212,7 @@ sudo chroot $ROOTFS_BASE systemctl mask systemd-firstboot.service</pre></div>
       document.body.classList.remove('toc-hidden');
       tocShow.hidden = false;
     } else {
-      setToc(store.get('synaktis-guide-toc') !== 'hidden', false);
+      setToc(store.get('guide-toc') !== 'hidden', false);
     }
   }
   applyTocMode();
@@ -1214,7 +1228,7 @@ sudo chroot $ROOTFS_BASE systemctl mask systemd-firstboot.service</pre></div>
   var tocList = document.getElementById('toc-list');
   var tocLinks = {};
 
-  var TOC_FOLD_KEY = 'synaktis-guide-toc-folded';
+  var TOC_FOLD_KEY = 'guide-toc-folded';
   var tocFolded = {};
   try { tocFolded = JSON.parse(store.get(TOC_FOLD_KEY) || '{}') || {}; } catch (e) { tocFolded = {}; }
   var tocFolds = [];
@@ -1337,7 +1351,7 @@ sudo chroot $ROOTFS_BASE systemctl mask systemd-firstboot.service</pre></div>
   document.querySelectorAll('#toc-list ol').forEach(updateSubFolds);
 
   // Collapsible parts: wrap everything between a part heading and the next h2
-  var FOLD_KEY = 'synaktis-guide-collapsed';
+  var FOLD_KEY = 'guide-collapsed';
   var collapsed = {};
   try { collapsed = JSON.parse(store.get(FOLD_KEY) || '{}') || {}; } catch (e) { collapsed = {}; }
   var parts = [];

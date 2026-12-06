@@ -117,12 +117,12 @@ module system_top (
   output                  spi_udc_sclk,
   output                  spi_udc_data,
 
-  // SYNAKTIS: PPS on JB1, SYNC_IN read-back on JB7, timestamped inputs (JD, JB8)
+  // Our own pins: PPS on JB1, SYNC_IN read-back on JB7, timestamped inputs (JD, JB8)
   input                   pps_in,
   output                  sync_mon,
   input       [ 8:0]      evt_in,
 
-  // SYNAKTIS: interlock, emergency stop and spare input on JB2 to JB4, RF outputs on JC
+  // Our own pins: interlock, emergency stop and spare input on JB2 to JB4, RF outputs on JC
   input                   ilk_ok,
   input                   estop_n,
   input                   gpi_spare,
