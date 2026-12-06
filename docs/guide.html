@@ -1458,6 +1458,7 @@ for c in $(nmcli -g UUID con show); do [ "$(nmcli -g connection.interface-name c
   <div class="code"><pre>ip -br link
 # Expected: lo, the interface of the NAT adapter (with an address in ip -br addr) and the new one, e.g. ens37
 NODE_IF=ens37                              # the new interface, from the list above
+sudo nmcli con delete node-net 2&gt; /dev/null     # profile of a previous run, if any
 sudo nmcli con add type ethernet ifname $NODE_IF con-name node-net ipv4.method manual ipv4.addresses 192.168.2.1/24 \
   ipv6.method disabled
 sudo nmcli con up node-net
