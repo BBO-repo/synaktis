@@ -1,0 +1,12 @@
+# /etc/systemd/network/20-eth0.network of the node: DHCP (dnsmasq of the PC), link-local address as fallback;
+# no fixed address. The MAC address derived from the Zynq DNA is added at boot by firstboot
+# (20-eth0.network.d/); DHCP client identifier = MAC: the lease follows the board, not the SD card.
+[Match]
+Name=end0
+
+[Network]
+DHCP=ipv4
+LinkLocalAddressing=ipv4
+
+[DHCPv4]
+ClientIdentifier=mac
