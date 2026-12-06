@@ -1113,6 +1113,12 @@ sudo umount $ROOTFS_BASE/proc
 cat $ROOTFS_BASE/etc/fstab $ROOTFS_BASE/etc/hostname; ls $ROOTFS_BASE/etc/systemd/network
 # Expected: the 2 lines of fstab, node-new, 20-eth0.network</pre></div>
   </details>
+  <p>To build the whole root file system in one go (30 to 50 minutes), the script <code>scripts/G4_build_rootfs.sh</code> runs exactly the commands above, in the same order, checks each part against its <em>Expected</em> lines and prints a summary (<code>--quiet</code>: one PASS / FAIL line per part). It asks for the sudo password at the start and for the root password of the nodes on the way; it refuses to run if <code>build/rootfs/base</code> already exists:</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>mount | grep build/rootfs      # must print nothing
+sudo rm -rf build/rootfs
+scripts/G4_build_rootfs.sh
+# Expected, at the end: G4: 5 passed, 0 failed</pre></div>
 </div>
 
 <div class="step" data-step="build4">
