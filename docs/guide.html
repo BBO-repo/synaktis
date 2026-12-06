@@ -1430,8 +1430,59 @@ findmnt build/image/mnt_sd; echo "mounted: $?"
     <p>For the tests later, WP01 also wired JC → JD pin for pin (JC1→JD1 … JC4→JD4, JC7→JD7 … JC10→JD10: read-back of the 8 RF control outputs) and JB7 → JB8 (read-back of <code>sync_mon</code>). They are not needed to boot.</p>
   </div>
 </div>
-<div class="step todo-step" data-step="board3">
-  <div class="step-head"><h3><span class="num">H3</span>Connect the board to the VM: serial console, dedicated Ethernet port, DHCP and NTP</h3><span class="badge todo">to be written</span></div>
+<div class="step" data-step="board3">
+  <div class="step-head"><h3><span class="num">H3</span>Connect the board to the VM: serial console, dedicated Ethernet port, DHCP and NTP</h3><span class="badge draft">draft</span></div>
+  <p>The board talks to the VM only. An Ethernet port of the PC is dedicated to it and bridged to the VM, which takes <code>192.168.2.1</code> on it and serves the board its address (DHCP, dnsmasq) and its time (NTP, chrony). The NAT network adapter of the VM stays for the Internet. The serial console of the board is opened in the VM. Done once.</p>
+  <p>1. The dedicated port of the host carries no address: the VM answers on <code>192.168.2.1</code>, not the host. Find the port with <code>ip -br link</code> (the wired port that the board will use):</p>
+  <span class="where lin">Linux host · Terminal</span>
+  <div class="code"><pre>PORT=enp0s31f6                             # the dedicated port, from ip -br link
+CONS=$(for c in $(nmcli -g UUID con show); do [ "$(nmcli -g connection.interface-name con show $c)" = "$PORT" ] &amp;&amp; echo $c; done)
+if [ -n "$CONS" ]; then
+  for c in $CONS; do sudo nmcli con mod $c ipv4.addresses "" ipv4.gateway "" ipv4.method disabled ipv6.method disabled; done
+else
+  sudo nmcli con add type ethernet ifname $PORT con-name node-port ipv4.method disabled ipv6.method disabled
+fi
+for c in $(nmcli -g UUID con show); do [ "$(nmcli -g connection.interface-name con show $c)" = "$PORT" ] \
+  &amp;&amp; nmcli -g connection.id,ipv4.method,ipv6.method con show $c; done
+# Expected: one line per profile of the port, ending in disabled:disabled (no address on the host)</pre></div>
+  <p>Windows host: nothing to change on the dedicated adapter (without DHCP on its network, Windows only gives it a link-local address, which does not disturb the board).</p>
+  <p>2. A VMware network bridged to the dedicated port only, and a second network adapter of the VM on it (VM off):</p>
+  <span class="where vmw">VMware</span>
+  <ul>
+    <li>Linux host: <code>sudo vmware-netcfg</code> → <em>Add Network…</em> → <code>vmnet2</code> → select <code>vmnet2</code> → <em>Bridged</em>, <em>Bridged to</em>: the dedicated port (<code>enp0s31f6</code>) → <em>Save</em>.</li>
+    <li>Windows host: <em>Edit</em> → <em>Virtual Network Editor</em> → <em>Change Settings</em> → <em>Add Network…</em> → <code>VMnet2</code> → <em>Bridged</em>, <em>Bridged to</em>: the dedicated adapter → <em>OK</em>.</li>
+    <li>Then <em>VM</em> → <em>Settings</em> → <em>Add…</em> → <em>Network Adapter</em> → <em>Custom: Specific virtual network</em> → <code>vmnet2</code>, <em>Connect at power on</em> ticked → <em>Finish</em>. Start the VM.</li>
+  </ul>
+  <p>3. In the VM, the new interface gets <code>192.168.2.1/24</code> (it has no address yet; its name, often <code>ens37</code>, is in the list):</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>ip -br link
+# Expected: lo, the interface of the NAT adapter (with an address in ip -br addr) and the new one, e.g. ens37
+NODE_IF=ens37                              # the new interface, from the list above
+sudo nmcli con add type ethernet ifname $NODE_IF con-name node-net ipv4.method manual ipv4.addresses 192.168.2.1/24 \
+  ipv6.method disabled
+sudo nmcli con up node-net
+ip -br addr show $NODE_IF
+# Expected: ens37  UP  192.168.2.1/24</pre></div>
+  <p>4. DHCP server (dnsmasq, already on Ubuntu as <code>dnsmasq-base</code>) and NTP server (chrony, which replaces the time client of Ubuntu), started at each boot of the VM:</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>command -v dnsmasq || sudo apt install -y dnsmasq-base
+sed "s/@IFACE@/$NODE_IF/" pc/network/dnsmasq-node.conf | sudo tee /etc/dnsmasq-node.conf &gt; /dev/null
+sudo install -m 644 pc/network/dnsmasq-node.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now dnsmasq-node
+sudo apt install -y chrony
+sudo install -m 644 pc/network/chrony-node.conf /etc/chrony/conf.d/node.conf
+sudo systemctl restart chrony
+systemctl is-active dnsmasq-node chrony
+sudo ss -ulpn | grep -E ':(67|123) '
+# Expected: active, active; dnsmasq on port 67 (DHCP), chronyd on port 123 (NTP)</pre></div>
+  <p>5. Serial console: <code>tio</code> opens it and waits for it (the USB-UART bridge of J14 only exists while the board is on); access to serial ports for your user (log out and in again once for it to apply):</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>sudo apt install -y tio
+sudo usermod -aG dialout $USER
+# then log out of the VM session and log in again
+id -nG | grep -w dialout
+# Expected: dialout in the list</pre></div>
 </div>
 <div class="step todo-step" data-step="board4">
   <div class="step-head"><h3><span class="num">H4</span>First boot and health check</h3><span class="badge todo">to be written</span></div>

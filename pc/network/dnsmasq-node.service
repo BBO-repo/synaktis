@@ -1,0 +1,14 @@
+# DHCP server of the node network: /etc/systemd/system/dnsmasq-node.service
+[Unit]
+Description=dnsmasq-node: DHCP server of the node network
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/sbin/dnsmasq -k -C /etc/dnsmasq-node.conf
+# the interface may come up after this service: try again
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
