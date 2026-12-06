@@ -1,0 +1,21 @@
+# noded: /etc/systemd/system/noded.service. Node service (ZeroMQ), started after the identity and the network.
+[Unit]
+Description=noded: node service
+After=network.target avahi-daemon.service chrony.service node-firstboot.service
+Wants=avahi-daemon.service
+
+[Service]
+Type=simple
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /opt/node/noded.py --config /etc/node/noded.toml
+# announce removed even after a hard stop
+ExecStopPost=/bin/rm -f /etc/avahi/services/noded.service
+KillSignal=SIGTERM
+TimeoutStopSec=10
+Restart=always
+RestartSec=2
+RuntimeDirectory=noded
+StateDirectory=noded
+
+[Install]
+WantedBy=multi-user.target

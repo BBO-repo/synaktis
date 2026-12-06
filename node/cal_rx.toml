@@ -1,0 +1,14 @@
+# Per-channel RX correction loaded into rx_bf by noded (state CAL), installed as /etc/node/cal_rx.toml.
+# Neutral values (no correction): each board gets its own values from its RX calibration (cables from TX to RX1 and
+# RX2), written here or sent by the PC (command coefs, cal_rx).
+# amp: 0 to 1; phase_deg: degrees; delay: samples, 0 to 15 + 63/64 (resolution 1/64).
+
+[rx1]
+amp = 1.0
+phase_deg = 0.0
+delay = 0.0
+
+[rx2]
+amp = 1.0
+phase_deg = 0.0
+delay = 0.0

@@ -1,0 +1,9 @@
+# node-update-guard: /etc/systemd/system/node-update-guard.timer
+[Unit]
+Description=node-update-guard: check of the update trial 10 min after the boot
+
+[Timer]
+OnBootSec=10min
+
+[Install]
+WantedBy=timers.target

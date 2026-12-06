@@ -1,0 +1,17 @@
+# node-firstboot: /etc/systemd/system/node-firstboot.service. Node identity derived from the DNA and SSH key from
+# the BOOT partition, at each boot (the work of the first boot is only done once), before the network, avahi and ssh.
+[Unit]
+Description=node-firstboot: node identity derived from the DNA, SSH key from the BOOT partition
+DefaultDependencies=no
+After=local-fs.target systemd-udevd.service systemd-udev-trigger.service
+Before=network-pre.target systemd-networkd.service avahi-daemon.service ssh.service noded.service
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 /opt/node/node_firstboot.py
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

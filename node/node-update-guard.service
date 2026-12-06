@@ -1,0 +1,9 @@
+# node-update-guard: /etc/systemd/system/node-update-guard.service, started by node-update-guard.timer. Last resort
+# while an update is tried, if noded does not run: still on trial 10 min after the kernel start, the board reboots
+# (U-Boot counts the failed trial).
+[Unit]
+Description=node-update-guard: reboot of an update trial not confirmed
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'if [ "$(fw_printenv -n upgrade_available 2>/dev/null)" = 1 ]; then echo "trial not confirmed: reboot"; systemctl reboot; fi'

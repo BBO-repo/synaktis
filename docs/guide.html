@@ -1137,6 +1137,7 @@ scripts/G4_build_rootfs.sh
     <tr><td><code>node/node_update.py</code></td><td>Boot sets and updates, imported by the node service: installs an update package into <code>current/</code> of the FAT partition (sha256 and manifest checked before any write, files read back), the old set going to <code>previous/</code>; U-Boot then counts the boots of the trial, and after 3 failed boots starts <code>previous/</code> again (<code>bootset</code>, <code>node.bootset</code>, G3). At boot: confirmation of the trial, or rollback (<code>current/</code> moved to <code>failed/</code>). Also sets the reference clock variant (<code>refclk</code>: xo or extref)</td><td>Refusal of a package with a wrong sha256, then of a package that is not a tar</td><td><code>SHA256 …</code>; <code>PACKAGE unreadable tar …</code></td></tr>
     <tr><td><code>node/node_firstboot.py</code></td><td>Run at each boot, before the network. First boot: host name <code>node-&lt;h&gt;</code> and MAC <code>02:5a:&lt;h&gt;</code> from the Zynq DNA, new SSH host keys and machine-id, root partition grown to the SD card. Next boots: identity redone only if the SD card moved to another board. Each boot: <code>authorized_keys</code> at the root of the BOOT partition (public keys copied there from the PC) installed for root, the first SSH access (no key in the image)</td><td>Run in a test tree with a given DNA: first boot, then next boot</td><td><code>node-0e59f38f</code>, <code>MACAddress=02:5a:0e:59:f3:8f</code>, key installed (700 / 600); then <code>identity unchanged</code></td></tr>
     <tr><td><code>node/noded.py</code><br><code>node/noded.toml</code></td><td>The node service, driven by the PC over ZeroMQ (commands on port 5555, telemetry and log on 5556, RX windows on 5557; announced over mDNS as <code>_rfnode._tcp</code>): state machine from BOOT to READY (radio, PPS and TAI time, safety, calibration), plans of bursts and RX windows, dated coefficients, VITA-49 stream, faults to SAFE, updates. Uses all the modules above. Configuration installed as <code>/etc/node/noded.toml</code>. A simulated board to test it off the board is kept in <code>tests/node_sim/</code>, for the test section (later)</td><td>Import of the service and of all its modules (ZeroMQ, numpy) by the Python of the board</td><td><code>usage: noded.py [-h] [--config CONFIG]</code></td></tr>
+    <tr><td><code>node/node-firstboot.service</code><br><code>node/noded.service</code><br><code>node/node-update-guard.service</code><br><code>node/node-update-guard.timer</code><br><code>node/cal_rx.toml</code></td><td>Services started at boot: <code>node-firstboot</code> (identity and SSH key, before the network), <code>noded</code> (the node service, restarted if it stops), <code>node-update-guard</code> (10 min after the boot, reboots a board still on the trial of an update, if <code>noded</code> could not confirm it). <code>cal_rx.toml</code>: per-channel RX correction loaded into rx_bf, neutral by default (each board gets its own values from its RX calibration)</td><td>Services enabled in the root file system</td><td>3 <code>Created symlink</code> lines, then <code>enabled</code> 3 times</td></tr>
   </table></div>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <details class="fold">
@@ -1229,7 +1230,17 @@ sudo install -D -m 644 node/noded.toml $ROOTFS_BASE/etc/node/noded.toml
 $IN_ROOTFS python3 /opt/node/noded.py --help
 # Expected: usage: noded.py [-h] [--config CONFIG]
 #           noded: node service
-#           (then the options)</pre></div>
+#           (then the options)
+
+# Services started at boot and default RX calibration (/proc mounted for systemctl, as in G4)
+sudo install -m 644 node/node-firstboot.service node/noded.service node/node-update-guard.service \
+  node/node-update-guard.timer $ROOTFS_BASE/etc/systemd/system/
+sudo install -D -m 644 node/cal_rx.toml $ROOTFS_BASE/etc/node/cal_rx.toml
+sudo mount -t proc proc $ROOTFS_BASE/proc
+$IN_ROOTFS systemctl enable node-firstboot.service noded.service node-update-guard.timer
+$IN_ROOTFS systemctl is-enabled node-firstboot.service noded.service node-update-guard.timer
+sudo umount $ROOTFS_BASE/proc
+# Expected: 3 Created symlink lines (multi-user.target.wants, timers.target.wants), then enabled 3 times</pre></div>
   </details>
 </div>
 <div class="step todo-step" data-step="build5">
