@@ -1243,6 +1243,17 @@ $IN_ROOTFS systemctl is-enabled node-firstboot.service noded.service node-update
 sudo umount $ROOTFS_BASE/proc
 # Expected: 3 Created symlink lines (multi-user.target.wants, timers.target.wants), then enabled 3 times</pre></div>
   </details>
+  <p>To install the whole node software in one go (2 to 5 minutes), the script <code>scripts/G5_install_node.sh</code> runs exactly the commands above, in the same order, checks each part against its <em>Expected</em> lines and prints a summary (<code>--quiet</code>: one PASS / FAIL line per part). It asks for the sudo password at the start and needs the root file system of G4. It can be run again over a previous install; to start from a root file system without the node software, remove it first:</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>ROOTFS_BASE=build/rootfs/base
+mount | grep build/rootfs      # must print nothing
+# Node software of G5: modules, configuration, services and their links (nothing else of the root file system)
+sudo rm -rf $ROOTFS_BASE/opt/node $ROOTFS_BASE/etc/node
+sudo rm -f $ROOTFS_BASE/etc/systemd/system/{node-firstboot.service,noded.service,node-update-guard.service,node-update-guard.timer} \
+  $ROOTFS_BASE/etc/systemd/system/multi-user.target.wants/{node-firstboot.service,noded.service} \
+  $ROOTFS_BASE/etc/systemd/system/timers.target.wants/node-update-guard.timer
+scripts/G5_install_node.sh
+# Expected, at the end: G5: 11 passed, 0 failed</pre></div>
 </div>
 <div class="step todo-step" data-step="build5">
   <div class="step-head"><h3><span class="num">G6</span>Assemble the SD card image into <code>/mnt/share/out</code></h3><span class="badge todo">to be written</span></div>
