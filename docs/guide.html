@@ -1355,17 +1355,89 @@ ls -l /mnt/share/out
 <h2 id="part-h"><span class="part">H</span>Bring up the board</h2>
 <p class="part-intro">SD card, cabling, first boot.</p>
 
-<div class="step todo-step" data-step="board1">
-  <div class="step-head"><h3><span class="num">H1</span>Write the SD card from the host PC</h3><span class="badge todo">to be written</span></div>
+<div class="step" data-step="board1">
+  <div class="step-head"><h3><span class="num">H1</span>Write the SD card</h3><span class="badge draft">draft</span></div>
+  <p>The image of G6 is written on a micro SD card of 4 GB or more, from the VM, through a USB card reader; then your public SSH key is copied onto its <code>BOOT</code> partition: the image has no key, and the board installs this one for <code>root</code> at each boot (<code>node_firstboot.py</code>). The same card works on any board. The card reader is given to the VM: as a USB device, or as a physical disk for the built-in reader of a Linux host (step 1).</p>
+  <p>1. Give the card to the VM. It depends on the card reader:</p>
+  <ul>
+    <li><strong>USB card reader</strong> (external, or a built-in reader that VMware lists): insert the card, then <em>VM</em> → <em>Removable Devices</em> → the reader (for example <em>Generic Mass Storage</em>) → <em>Connect (Disconnect from Host)</em>. If Ubuntu opens a window for the card, close it.</li>
+    <li><strong>Built-in PCIe card reader of a Linux host</strong> (not listed in <em>Removable Devices</em>; on the host, the card is <code>/dev/mmcblk0</code>): the whole card is given to the VM as a physical disk. With the VM off and the card inserted, on the host:</li>
+  </ul>
+  <span class="where lin">Linux host · Terminal</span>
+  <div class="code"><pre>sudo umount /dev/mmcblk0p* 2&gt; /dev/null      # partitions mounted by the host desktop, if any
+sudo chown $USER /dev/mmcblk0                # VMware runs as you; back to root at the next insertion or reboot
+ls -l /dev/mmcblk0; lsblk -o NAME,MOUNTPOINTS /dev/mmcblk0
+# Expected: /dev/mmcblk0 owned by you (group disk), no mount point</pre></div>
+  <span class="where vmw">VMware</span>
+  <p>Once only, VM off: <em>VM</em> → <em>Settings</em> → <em>Add…</em> → <em>Hard Disk</em> → <em>SATA</em> → <em>Use a physical disk (for advanced users)</em> → <em>Device</em> <code>/dev/mmcblk0</code>, <em>Use entire disk</em> → file <code>sdcard.vmdk</code> → <em>Finish</em>. Then start the VM. The disk is opened when the VM starts: insert the card and run the commands above before starting it; to change the card, turn the VM off first. Without a card, VMware reports a missing disk at start: insert one, or remove the <em>sdcard</em> disk from the settings.</p>
+  <p>2. Find the card and check it is the right disk. Set <code>SD</code> to its name in the list (a disk of the size of the card); everything below writes on this disk:</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>lsblk -d -e 7 -o NAME,SIZE,TRAN,MODEL       # -e 7: without the loop devices (snap packages of Ubuntu)
+# Expected: nvme0n1 (the VM disk), sr0 (virtual CD drive) and the card: sdb 29,7G usb Card Reader (USB reader),
+#           or sda 29,1G sata VMware Virtual SATA Hard Drive (physical disk)
+SD=/dev/sda                                # the card, from the list above
+[ "$(lsblk -dbno SIZE $SD)" -le 128000000000 ] &amp;&amp; [ "$(lsblk -no PKNAME $(findmnt -no SOURCE /))" != "${SD#/dev/}" ] \
+  &amp;&amp; echo "OK: $SD is a disk of $(lsblk -dno SIZE $SD), not the VM disk" || echo "STOP: $SD is not the card"
+# Expected: OK: /dev/sda is a disk of 29,1G, not the VM disk (the size of your card)</pre></div>
+  <p>3. Write the latest image of G6, then read the card back and compare it with the sha256 of the image (5 to 10 minutes):</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>IMAGE_FILE=$(ls -t build/image/node-*.img | head -1); echo $IMAGE_FILE
+sudo umount ${SD}?* 2&gt; /dev/null              # partitions mounted by Ubuntu, if any
+sudo dd if=$IMAGE_FILE of=$SD bs=4M conv=fsync status=progress
+# Expected: 3221225472 bytes (3.2 GB, 3.0 GiB) copied
+sudo blockdev --flushbufs $SD               # the read below comes from the card, not from the memory of the VM
+[ "$(sudo head -c $(stat -c %s $IMAGE_FILE) $SD | sha256sum | cut -d' ' -f1)" = "$(cut -d' ' -f1 $IMAGE_FILE.sha256)" ] \
+  &amp;&amp; echo "card identical to the image" || echo "card DIFFERENT from the image: write it again, or change the card"
+# Expected: card identical to the image</pre></div>
+  <p>4. Copy your public SSH key to the root of the <code>BOOT</code> partition (key made once; no passphrase: the nodes are reached from this VM only), then release the card:</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>[ -f ~/.ssh/id_ed25519 ] || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
+sudo partprobe $SD; sleep 1; sudo umount ${SD}?* 2&gt; /dev/null
+mkdir -p build/image/mnt_sd
+sudo mount ${SD}1 build/image/mnt_sd
+sudo cp ~/.ssh/id_ed25519.pub build/image/mnt_sd/authorized_keys
+ls build/image/mnt_sd
+sync
+sudo umount build/image/mnt_sd || sudo fuser -vm build/image/mnt_sd
+findmnt build/image/mnt_sd; echo "mounted: $?"
+# Expected: authorized_keys  BOOT.BIN  boot.scr  current, then mounted: 1 (nothing mounted any more)
+# target is busy: close the file window that Ubuntu may have opened on the card (fuser shows who holds it), then
+# sudo umount build/image/mnt_sd again</pre></div>
+  <p>Take the card out: USB card reader, <em>Removable Devices</em> → the reader → <em>Disconnect</em> first; physical disk (built-in reader of a Linux host), turn the VM off first (<code>sudo poweroff</code>). To change the key later: replace <code>authorized_keys</code> on <code>BOOT</code>, from any PC; the board takes it at its next boot.</p>
 </div>
-<div class="step todo-step" data-step="board2">
-  <div class="step-head"><h3><span class="num">H2</span>Cabling and jumpers (ZedBoard + FMCOMMS3)</h3><span class="badge todo">to be written</span></div>
+<div class="step" data-step="board2">
+  <div class="step-head"><h3><span class="num">H2</span>Cabling and jumpers (ZedBoard + FMCOMMS3)</h3><span class="badge draft">draft</span></div>
+  <p>Everything below is done <strong>board off</strong> (power switch SW8 off, 12 V plug out while the FMCOMMS3 is plugged or unplugged). The first boot (H4) runs without PPS: the board then stops on purpose in <code>SAFE</code> with the cause <code>PPS</code>; the PPS source comes in H5.</p>
+  <div class="tbl"><table>
+    <tr><th>Item</th><th>Position</th><th>Why</th></tr>
+    <tr><td>J18 (VADJ)</td><td><strong>2V5</strong></td><td>Voltage of the FMC connector, required by the FMCOMMS3</td></tr>
+    <tr><td>JP7 to JP11 (boot mode)</td><td><strong>JP9 and JP10 on 3V3</strong>; JP7, JP8 and JP11 on GND</td><td>The Zynq boots from the SD card</td></tr>
+    <tr><td>FMCOMMS3</td><td>On the FMC-LPC connector <strong>J1</strong>, fully pressed in</td><td>RF front end (AD9361)</td></tr>
+    <tr><td>SD card</td><td>In the SD slot of the ZedBoard (underside), contacts towards the board</td><td>Image of G6, written in H1</td></tr>
+    <tr><td>Ethernet</td><td>ZedBoard <strong>J11</strong> → the dedicated Ethernet port of the PC (H3), direct cable</td><td>DHCP, NTP, SSH and the node service, from the VM</td></tr>
+    <tr><td>Micro-USB</td><td>ZedBoard <strong>J14</strong> (UART) → the PC</td><td>Serial console, 115200 baud (H3)</td></tr>
+    <tr><td>Pmod JB, wire 1</td><td><strong>JB2 → JB6</strong> (3.3 V)</td><td><code>ilk_ok</code> = 1: interlock closed, emission allowed</td></tr>
+    <tr><td>Pmod JB, wire 2</td><td><strong>JB3 → JB12</strong> (3.3 V)</td><td><code>estop_n</code> = 1: no emergency stop</td></tr>
+    <tr><td>RF connectors of the FMCOMMS3</td><td>Nothing plugged for now</td><td>The RF outputs stay at their safe level outside <code>READY</code>; RF cables come with the tests</td></tr>
+  </table></div>
+  <p>The two wires of JB are <strong>required</strong>: the inputs <code>ilk_ok</code> and <code>estop_n</code> are pulled down in the FPGA, so a missing wire reads as an interlock or an emergency stop, and the node stays in <code>SAFE</code> (causes <code>ILK</code>, <code>ESTOP</code>).</p>
+  <ul>
+    <li>Pmod JB is at the bottom of the right edge of the ZedBoard, under JA (JA is used by the ADI design: leave it free).</li>
+    <li>On a Pmod connector: pin 1 at the marked end, on the row farthest from the board edge; 5 and 11 = ground, 6 and 12 = 3.3 V; 7 to 10 on the other row, facing 1 to 4. The connectors are female headers: use male-male jumper wires.</li>
+    <li>Check with a multimeter before the first boot, board on: 3.3 V on JB6 and JB12, 0 V on JB5.</li>
+  </ul>
+  <div class="note">
+    <p>For the tests later, WP01 also wired JC → JD pin for pin (JC1→JD1 … JC4→JD4, JC7→JD7 … JC10→JD10: read-back of the 8 RF control outputs) and JB7 → JB8 (read-back of <code>sync_mon</code>). They are not needed to boot.</p>
+  </div>
 </div>
 <div class="step todo-step" data-step="board3">
-  <div class="step-head"><h3><span class="num">H3</span>Connect the USB devices to the VM (JTAG, UART)</h3><span class="badge todo">to be written</span></div>
+  <div class="step-head"><h3><span class="num">H3</span>Connect the board to the VM: serial console, dedicated Ethernet port, DHCP and NTP</h3><span class="badge todo">to be written</span></div>
 </div>
 <div class="step todo-step" data-step="board4">
   <div class="step-head"><h3><span class="num">H4</span>First boot and health check</h3><span class="badge todo">to be written</span></div>
+<div class="step todo-step" data-step="board5">
+  <div class="step-head"><h3><span class="num">H5</span>PPS source</h3><span class="badge todo">to be written</span></div>
+</div>
 </div>
 
 <!-- ============================ PART I ============================ -->
