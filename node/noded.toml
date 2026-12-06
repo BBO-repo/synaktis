@@ -1,0 +1,66 @@
+# noded: configuration of the node service, installed as /etc/node/noded.toml
+
+[node]
+command_port = 5555                      # ZeroMQ REP
+telemetry_port = 5556                    # ZeroMQ PUB: topics telemetry (1 Hz) and pl_log
+rx_port = 5557                           # ZeroMQ PUB: topic rx, RX windows of the plans
+role = "radar"                           # role at start-up (radar or cal); the controller changes it (command role)
+avahi_service = "/etc/avahi/services/noded.service"
+state_file = "/run/noded/state.json"     # last telemetry, readable on the board
+
+[monitor]
+period_s = 0.1                           # monitor cycle and emptying of the PL log
+heartbeat_timeout_s = 2.5                # without heartbeat: SAFE (heartbeat every 0.5 s: SAFE ≤ 3 s after a cut)
+hb_max_age_s = 1.0                       # older heartbeat (sent before a cut): ignored
+frozen_check_s = 0.3                     # check interval of COUNTER
+counter_min = 0.5                        # frozen COUNTER: less than 0.5 × fs samples per second
+ppm_max = 100                            # accepted PPS period
+log_max = 65536                          # entries kept for read_pl_log
+radio_settle_s = 3.0                     # after the radio settings
+init_retry_s = 5.0                       # new initialization try after a failure
+
+[radio]                                  # start-up settings (ad9361_config.py); command configure
+lo_rx_hz = 2_854_000_000
+lo_tx_hz = 2_854_000_000
+fs_hz = 15_625_000
+rf_bandwidth_hz = 14_000_000
+rx_port = "A_BALANCED"
+tx_port = "A"
+
+[rx]
+gain_mode = "manual"
+gain_db = [10.0, 10.0]
+
+[tx]
+atten_db = [89.75, 30.0]
+
+[safety]                                 # sys_safety block
+safe_level = 0x00
+rf_out_force = 0xFF
+hpa_mask = 0x20                          # hpa_en forced while the HPA is not armed
+hpa_timeout_s = 1.0
+filter_s = 0.001                         # ILK / ESTOP at stop for 1 ms before the cause (outputs cut at once)
+
+[wte]
+wdg_max = 1_562_500                      # 100 ms
+duty_max = 1_000_000                     # start-up values; each plan gives its own
+duty_rate = 6554                         # 10 %
+duty_max_max = 1_000_000                 # limits accepted in a plan
+duty_rate_max = 65536
+lead_min_s = 0.02                        # start of a plan: at least 20 ms after its reception
+horizon_s = 2.0                          # repetitions pushed into the WTE at most 2 s ahead (a plan can ask for less,
+                                         # horizon_s: dated coefficients taken into account earlier)
+
+[cal]
+file = "/etc/node/cal_rx.toml"           # RX1 / RX2 coefficients (per-channel correction of rx_bf)
+
+[deployment]                             # node_update.py
+boot = "/boot"                           # FAT partition: boot.scr, uboot.env, current/, previous/
+update_state = "/var/lib/noded/update.json"   # last update: installed, ok, failed
+image = "/etc/node/image"                # version of the image (written when it is built)
+slot = "/etc/node/slot"                  # slot read on the chassis (absent for now: 0)
+cmdline = "/proc/cmdline"                # node.bootset, node.refclk set by boot.scr
+fw_printenv = "fw_printenv"
+fw_setenv = "fw_setenv"
+reboot = "systemctl reboot"
+confirm_delay_s = 180                    # trial of an update without full initialization: reboot
