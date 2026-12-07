@@ -129,6 +129,9 @@ sudo rm -f $ROOTFS_BASE/etc/systemd/network/*.network
 sudo install -m 644 rootfs/20-eth0.network $ROOTFS_BASE/etc/systemd/network/
 sudo mkdir -p $ROOTFS_BASE/etc/chrony/sources.d
 echo 'server 192.168.2.1 iburst' | sudo tee $ROOTFS_BASE/etc/chrony/sources.d/pc.sources > /dev/null
+# Hooks of ifupdown for chrony removed: run at boot before the network has its address, they mark the PC offline for
+# good (the network is set by systemd-networkd, which does not call them back); chrony then keeps polling the PC
+sudo rm -f $ROOTFS_BASE/etc/network/if-up.d/chrony $ROOTFS_BASE/etc/network/if-post-down.d/chrony
 # Provisional name, replaced at the first boot
 echo node-new | sudo tee $ROOTFS_BASE/etc/hostname > /dev/null
 printf '127.0.0.1 localhost\n127.0.1.1 node-new\n' | sudo tee $ROOTFS_BASE/etc/hosts > /dev/null

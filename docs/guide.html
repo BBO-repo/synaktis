@@ -1039,7 +1039,7 @@ ls build/boot
     <tr><td>Root password</td><td>Password of <code>root</code> on the serial console, the same for all the nodes</td><td>Typed twice</td><td><code>password updated successfully</code></td></tr>
     <tr><td>Mounts, name</td><td><code>/etc/fstab</code>: root file system on the 2nd partition of the SD card, FAT partition on <code>/boot</code>; provisional name <code>node-new</code>, replaced at the first boot by a name derived from the Zynq DNA</td><td colspan="2" rowspan="5">Checked on the board (part H)</td></tr>
     <tr><td><code>rootfs/20-eth0.network</code></td><td>Ethernet <code>end0</code> in DHCP (dnsmasq of the PC), link-local address as fallback, no fixed address</td></tr>
-    <tr><td>chrony</td><td>NTP server: the PC, <code>192.168.2.1</code></td></tr>
+    <tr><td>chrony</td><td>NTP server: the PC, <code>192.168.2.1</code>; the chrony hooks of ifupdown are removed (they would mark the PC offline at boot, and the board would stop taking its time)</td></tr>
     <tr><td><code>rootfs/fw_env.config</code></td><td>Location of the U-Boot environment on <code>/boot</code>, for <code>fw_printenv</code> and <code>fw_setenv</code> (update, rollback, <code>refclk</code>)</td></tr>
     <tr><td><code>rootfs/node-watchdog.conf</code></td><td>Hardware watchdog of the Zynq kicked by systemd: a frozen board reboots within 30 s</td></tr>
     <tr><td>Kernel modules, services</td><td>Modules of <code>build/linux</code> (G3) installed; network, SSH, mDNS, NTP and IIO server enabled at boot; no SSH key in the image (see part H)</td><td><code>ls</code> of the modules folder</td><td><code>6.12.0-g40201abd70d8</code> (kernel version)</td></tr>
@@ -1092,6 +1092,9 @@ sudo rm -f $ROOTFS_BASE/etc/systemd/network/*.network
 sudo install -m 644 rootfs/20-eth0.network $ROOTFS_BASE/etc/systemd/network/
 sudo mkdir -p $ROOTFS_BASE/etc/chrony/sources.d
 echo 'server 192.168.2.1 iburst' | sudo tee $ROOTFS_BASE/etc/chrony/sources.d/pc.sources &gt; /dev/null
+# Hooks of ifupdown for chrony removed: run at boot before the network has its address, they mark the PC offline for
+# good (the network is set by systemd-networkd, which does not call them back); chrony then keeps polling the PC
+sudo rm -f $ROOTFS_BASE/etc/network/if-up.d/chrony $ROOTFS_BASE/etc/network/if-post-down.d/chrony
 # Provisional name, replaced at the first boot
 echo node-new | sudo tee $ROOTFS_BASE/etc/hostname &gt; /dev/null
 printf '127.0.0.1 localhost\n127.0.1.1 node-new\n' | sudo tee $ROOTFS_BASE/etc/hosts &gt; /dev/null
@@ -1512,9 +1515,9 @@ id -nG | grep -w dialout
   <p>To log in on the console: <code>root</code> and the password of G4. To give the bridge to the VM automatically at each power-on: VMware <em>Edit</em> → <em>Preferences</em> → <em>USB</em>, connect new devices to the virtual machine (option name depends on the version).</p>
   <p>3. The board takes its address from the VM, then you reach it with your key (the first connection asks to accept its host key: <code>yes</code>):</p>
   <span class="where lin">Ubuntu VM · Terminal 2</span>
-  <div class="code"><pre>journalctl -u dnsmasq-node --since "10 min ago" | grep DHCPACK
+  <div class="code"><pre>journalctl -u dnsmasq-node --since "30 min ago" | grep DHCPACK
 # Expected: DHCPACK(ens37) 192.168.2.&lt;n&gt; 02:5a:&lt;h&gt; node-&lt;h&gt;   (MAC and name derived from the DNA)
-NODE=192.168.2.&lt;n&gt;                         # the address above
+NODE=$(journalctl -u dnsmasq-node | grep DHCPACK | tail -1 | awk '{print $(NF-2)}'); echo $NODE
 ssh root@$NODE hostname
 # Expected: node-&lt;h&gt;, without password</pre></div>
   <p>4. Health check, from the VM (one command on the board):</p>

@@ -517,6 +517,7 @@ class Node:
         self.to_publish = collections.deque(maxlen=cfg["monitor"]["log_max"])
         self.init_thread = None
         self.full_reinit = True                  # the next exit from SAFE redoes the radio
+        self.rf_ready = False                    # RF_INIT done since the last radio settings
         self.t_safe = 0.0
         self.init_msg = ""
         self.plan = None                         # dict of the running plan
@@ -694,6 +695,13 @@ class Node:
                         self.init_msg = "l_clk missing after the settings"
                         return "LCLK"
                     time.sleep(0.1)
+                # the change of fs above stopped l_clk for a moment: this latched loss is ours, not a fault (without
+                # clearing it, a node without PPS, which never reaches RF_INIT, would see it in SAFE and redo the
+                # radio forever)
+                with self.l_pl:
+                    self.safety.write(LCLK_CLEAR, 1)
+                    self.safety.write(SAFETY_CLEAR, 0x80)
+                self.rf_ready = False                       # radio redone: RF_INIT to be done again
             elif self.radio.ensm() != "fdd":
                 self.init_msg = f"ENSM in {self.radio.ensm()} (full reinitialization at the next try)"
                 return "INIT"
@@ -709,7 +717,9 @@ class Node:
             if r:
                 self.init_msg = r
                 return "PPS"
-            if full:
+            if full or not self.rf_ready:
+                # also on a light initialization if RF_INIT was never done since the radio settings (first boot
+                # without PPS, then PPS arriving)
                 self.goto("RF_INIT")
                 s = self.cfg["safety"]
                 with self.l_pl:
@@ -737,6 +747,7 @@ class Node:
                 if st >> 4 & 3:
                     self.init_msg = f"interlock or emergency stop (SAFETY_STATUS 0x{st:08X})"
                     return "ILK" if st >> 4 & 1 else "ESTOP"
+                self.rf_ready = True
             self.goto("CAL")
             r = self.load_cal()
             if r:
@@ -826,7 +837,14 @@ class Node:
                     self.full_reinit = False
                     self.counter_prev = self.rate_prev = None
                     self.counter_frozen = self.rate_wrong = False
-                if cause:
+                if cause == "PPS":
+                    # the radio part passed (REF_LOCK, with its own l_clk loss cleared): LCLK, COUNTER and INIT are
+                    # cleared by it, only the PPS is missing. Wait for it in SAFE; a light initialization follows
+                    # when it comes (with RF_INIT if never done), without redoing the radio
+                    print(f"initialization: {cause} ({self.init_msg})", flush=True)
+                    self.goto("SAFE", (self.causes - {"LCLK", "COUNTER", "INIT"}) | {"PPS"})
+                    self.full_reinit = False
+                elif cause:
                     print(f"initialization: {cause} ({self.init_msg})", flush=True)
                     self.goto("SAFE", self.causes | {cause})
                 elif not self.hb_ok():

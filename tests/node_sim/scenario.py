@@ -278,12 +278,32 @@ def main():
         stop()
         (SIM / "cmdline").write_text("console=ttyPS0,115200 node.bootset=previous node.refclk=xo\n")
         (SIM / "reboot").unlink()
+        # this boot runs without PPS at first: the node must wait in SAFE (cause PPS only), without redoing the radio
+        (SIM / "pps_off").touch()
+        log_start = len(open(RUN / "noded.log").read().splitlines())
         start()
         time.sleep(3)
         r = c.cmd("identity")
         u = r.get("update", {})
         check(r.get("ok") and u.get("state") == "failed" and u.get("tried", {}).get("version") == "1"
               and (RUN / "boot/failed").is_dir(), f"rollback seen at boot: {u}")
+
+        # boot without PPS: SAFE with the cause PPS only, stable (no new initialization while the PPS is missing)
+        r = wait_state(c, ("SAFE",), 20)
+        time.sleep(15)
+        r = c.cmd("status")
+        log = open(RUN / "noded.log").read().splitlines()[log_start:]
+        check(r.get("state") == "SAFE" and r.get("causes") == ["PPS"] and "PPS never received" in r.get("init_msg", ""),
+              f"no PPS: {r.get('state')} {r.get('causes')} ({r.get('init_msg')})")
+        check(sum("SAFE -> BOOT" in line for line in log) == 0 and sum("BOOT -> REF_LOCK" in line for line in log) == 1,
+              f"no PPS: radio set once, no loop ({sum('BOOT -> REF_LOCK' in line for line in log)} initialization)")
+        # the PPS comes: light initialization, with RF_INIT (never done since the radio settings), up to READY
+        (SIM / "pps_off").unlink()
+        r = wait_state(c, ("READY",), 30)
+        log = open(RUN / "noded.log").read().splitlines()[log_start:]
+        check(r.get("state") == "READY" and any("TIME_SYNC -> RF_INIT" in line for line in log)
+              and sum("BOOT -> REF_LOCK" in line for line in log) == 2,
+              f"PPS back: {r.get('state')}, RF_INIT done, {sum('BOOT -> REF_LOCK' in line for line in log)} initializations")
     finally:
         hb_stop.set()
         stop()
