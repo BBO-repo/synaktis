@@ -1633,7 +1633,7 @@ sleep 5; ssh root@$NODE 'python3 -c "import json; t = json.load(open(\"/run/node
   <div class="code"><pre>sudo apt install -y python3-zmq python3-tomli
 python3 pc/node_ctl/node_ctl.py discover
 # Expected: node-&lt;h&gt; 192.168.2.&lt;n&gt;:5555 {'dna': …, 'image': …, 'bit': …, 'sw': '1.0', 'proto': '1', 'refclk': 'xo', …}</pre></div>
-  <p>2. The controller, kept running in this terminal (<kbd>Ctrl</kbd>+<kbd>C</kbd> stops it; the node then goes to <code>SAFE ['HEARTBEAT']</code>):</p>
+  <p>2. The controller, kept running in this terminal: it does not end by itself (<code>--duration S</code> limits it); <kbd>Ctrl</kbd>+<kbd>C</kbd> stops it, and the node then goes to <code>SAFE ['HEARTBEAT']</code> within 2.5 s:</p>
   <span class="where lin">Ubuntu VM · Terminal 1</span>
   <div class="code"><pre>python3 pc/node_ctl/node_ctl.py run -o build/ctl
 # Expected: registered, present, compatible (dna, bit, sw 1.0, proto 1), state … READY, array_epoch active=['node-&lt;h&gt;'],
@@ -1644,9 +1644,12 @@ python3 pc/node_ctl/node_ctl.py discover
 python3 pc/node_ctl/node_ctl.py status --node $NODE | grep -E '"(state|causes)"'
 # Expected: "state": "READY", "causes": []
 python3 pc/node_ctl/node_ctl.py plan pc/node_ctl/examples/cw --node $NODE --in 0.5 | grep -E '"(ok|first_id|lead_s)"'
-# Expected: "ok": true, "first_id": &lt;n&gt;, "lead_s": about 0.4; in terminal 1: state ARMED, RUNNING, then READY
+# Expected: "ok": true, "first_id": &lt;n&gt;, "lead_s": about 0.5; in terminal 1: state ARMED, then READY (RUNNING lasts
+#           2 ms only: run reads the state with each heartbeat, every 0.5 s, and may not see it)
 sleep 2; grep -ho '"name": "[A-Z_]*"' build/ctl/pl_log_*.jsonl | sort | uniq -c
-# Expected, among others: PLAN, TX_START (3 times), PLAN_END</pre></div>
+# Expected, among others: PLAN, TX_START (once: one entry per burst, here one burst of 3 pulses), PLAN_END; the log
+#           caught up by run since the start of noded may also hold older entries (PPS_LOST, PPS_BACK… of earlier
+#           handling of the bench)</pre></div>
 </div>
 <div class="step todo-step" data-step="use2">
   <div class="step-head"><h3><span class="num">I2</span>Capture and analyse IQ data on the PC</h3><span class="badge todo">to be written</span></div>
