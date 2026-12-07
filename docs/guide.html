@@ -1359,7 +1359,7 @@ ls -l /mnt/share/out
 <p class="part-intro">SD card, cabling, first boot.</p>
 
 <div class="step" data-step="board1">
-  <div class="step-head"><h3><span class="num">H1</span>Write the SD card</h3><span class="badge draft">draft</span></div>
+  <div class="step-head"><h3><span class="num">H1</span>Write the SD card</h3><span class="badge ready">ready</span></div>
   <p>The image of G6 is written on a micro SD card of 4 GB or more, from the VM, through a USB card reader; then your public SSH key is copied onto its <code>BOOT</code> partition: the image has no key, and the board installs this one for <code>root</code> at each boot (<code>node_firstboot.py</code>). The same card works on any board. The card reader is given to the VM: as a USB device, or as a physical disk for the built-in reader of a Linux host (step 1).</p>
   <p>1. Give the card to the VM. It depends on the card reader:</p>
   <ul>
@@ -1409,7 +1409,7 @@ findmnt build/image/mnt_sd; echo "mounted: $?"
   <p>Take the card out: USB card reader, <em>Removable Devices</em> → the reader → <em>Disconnect</em> first; physical disk (built-in reader of a Linux host), turn the VM off first (<code>sudo poweroff</code>). To change the key later: replace <code>authorized_keys</code> on <code>BOOT</code>, from any PC; the board takes it at its next boot.</p>
 </div>
 <div class="step" data-step="board2">
-  <div class="step-head"><h3><span class="num">H2</span>Cabling and jumpers (ZedBoard + FMCOMMS3)</h3><span class="badge draft">draft</span></div>
+  <div class="step-head"><h3><span class="num">H2</span>Cabling and jumpers (ZedBoard + FMCOMMS3)</h3><span class="badge ready">ready</span></div>
   <p>Everything below is done <strong>board off</strong> (power switch SW8 off, 12 V plug out while the FMCOMMS3 is plugged or unplugged). The first boot (H4) runs without PPS: the board then stops on purpose in <code>SAFE</code> with the cause <code>PPS</code>; the PPS source comes in H5.</p>
   <div class="tbl"><table>
     <tr><th>Item</th><th>Position</th><th>Why</th></tr>
@@ -1434,7 +1434,7 @@ findmnt build/image/mnt_sd; echo "mounted: $?"
   </div>
 </div>
 <div class="step" data-step="board3">
-  <div class="step-head"><h3><span class="num">H3</span>Connect the board to the VM: serial console, dedicated Ethernet port, DHCP and NTP</h3><span class="badge draft">draft</span></div>
+  <div class="step-head"><h3><span class="num">H3</span>Connect the board to the VM: serial console, dedicated Ethernet port, DHCP and NTP</h3><span class="badge ready">ready</span></div>
   <p>The board talks to the VM only. An Ethernet port of the PC is dedicated to it and bridged to the VM, which takes <code>192.168.2.1</code> on it and serves the board its address (DHCP, dnsmasq) and its time (NTP, chrony). The NAT network adapter of the VM stays for the Internet. The serial console of the board is opened in the VM. Done once.</p>
   <p>1. The dedicated port of the host carries no address: the VM answers on <code>192.168.2.1</code>, not the host. Find the port with <code>ip -br link</code> (the wired port that the board will use):</p>
   <span class="where lin">Linux host · Terminal</span>
@@ -1489,7 +1489,7 @@ id -nG | grep -w dialout
 # Expected: dialout in the list</pre></div>
 </div>
 <div class="step" data-step="board4">
-  <div class="step-head"><h3><span class="num">H4</span>First boot and health check</h3><span class="badge draft">draft</span></div>
+  <div class="step-head"><h3><span class="num">H4</span>First boot and health check</h3><span class="badge ready">ready</span></div>
   <p>The board boots from the SD card of H1, cabled as in H2, with the VM ready as in H3. Without PPS (H5), the node service stops on purpose in <code>SAFE</code> with the cause <code>PPS</code>: everything else is checked here.</p>
   <p>1. Open the serial console <strong>before</strong> powering the board: <code>tio</code> waits for the USB-UART bridge of J14, which only exists once the board is on (quit: <kbd>Ctrl</kbd>+<kbd>T</kbd>, then <kbd>q</kbd>):</p>
   <span class="where lin">Ubuntu VM · Terminal 1</span>
@@ -1513,11 +1513,12 @@ id -nG | grep -w dialout
     <p>Harmless messages: <code>FAT-fs (mmcblk0p1): Volume was not properly unmounted</code>, <code>EXT4-fs … recovery complete</code> and a journal <code>corrupted or uncleanly shut down</code> after a reset with PS-RST or a power cut (the file systems repair themselves); <code>adf4350 … Probe failed (muxout)</code> (synthesizers of the ADI device tree, absent from the FMCOMMS3); <code>iiod.service:16: Invalid environment assignment</code> (Debian package of iiod); <code>bootcount 1</code> (only stored while an update is tried).</p>
   </div>
   <p>To log in on the console: <code>root</code> and the password of G4. To give the bridge to the VM automatically at each power-on: VMware <em>Edit</em> → <em>Preferences</em> → <em>USB</em>, connect new devices to the virtual machine (option name depends on the version).</p>
-  <p>3. The board takes its address from the VM, then you reach it with your key (the first connection asks to accept its host key: <code>yes</code>):</p>
+  <p>3. The board takes its address from the VM, then you reach it with your key. Each new image or card makes new SSH host keys at its first boot: the old key known for this address is forgotten first, and the first connection asks to accept the new one (<code>yes</code>):</p>
   <span class="where lin">Ubuntu VM · Terminal 2</span>
   <div class="code"><pre>journalctl -u dnsmasq-node --since "30 min ago" | grep DHCPACK
 # Expected: DHCPACK(ens37) 192.168.2.&lt;n&gt; 02:5a:&lt;h&gt; node-&lt;h&gt;   (MAC and name derived from the DNA)
 NODE=$(journalctl -u dnsmasq-node | grep DHCPACK | tail -1 | awk '{print $(NF-2)}'); echo $NODE
+ssh-keygen -R $NODE 2&gt; /dev/null              # host key of a previous image or card at this address, if any
 ssh root@$NODE hostname
 # Expected: node-&lt;h&gt;, without password</pre></div>
   <p>4. Health check, from the VM (one command on the board):</p>
@@ -1546,8 +1547,67 @@ ssh root@$NODE hostname
   </table></div>
   <p>To switch the board off: <code>ssh root@$NODE poweroff</code>, wait for the console to stop, then SW8.</p>
 </div>
-<div class="step todo-step" data-step="board5">
-  <div class="step-head"><h3><span class="num">H5</span>PPS source</h3><span class="badge todo">to be written</span></div>
+<div class="step" data-step="board5">
+  <div class="step-head"><h3><span class="num">H5</span>PPS source</h3><span class="badge draft">draft</span></div>
+  <p>The node needs a PPS (one pulse per second, on Pmod JB1) to date its samples: without it, <code>noded</code> stays in <code>SAFE</code> with the cause <code>PPS</code> (H4). On the test bench, the PPS comes from a Digilent <strong>Zybo Z7-20</strong> programmed as a PPS generator (<code>bench/pps_gen/</code>: 1 Hz from its 125 MHz clock, pulse of 100 ms on its Pmod JE1, copied on its LED LD0; its button BTN0 removes the next pulse, to test a PPS loss). It is test equipment, not part of the node; a GPS receiver would take its place in the field.</p>
+  <div class="tbl"><table>
+    <tr><th>File</th><th>Role</th></tr>
+    <tr><td><code>bench/pps_gen/pps_gen.vhd</code><br><code>bench/pps_gen/tb_pps_gen.vhd</code></td><td>PPS generator and its self-checking testbench</td></tr>
+    <tr><td><code>bench/pps_gen/pps_gen.xdc</code></td><td>Pins of the Zybo Z7-20: clock K17, PPS on JE1 (V12), LED LD0 (M14), button BTN0 (K18)</td></tr>
+    <tr><td><code>bench/pps_gen/build.tcl</code><br><code>bench/pps_gen/program.tcl</code></td><td>Bitstream (Vivado batch, into <code>build/pps_gen</code>), programming of the Zybo through JTAG</td></tr>
+  </table></div>
+  <p>1. Simulation and bitstream of the generator (Vivado environment loaded, E2; about 3 minutes):</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>mkdir -p build/sim
+(cd build/sim &amp;&amp; xvhdl --2008 ../../bench/pps_gen/pps_gen.vhd ../../bench/pps_gen/tb_pps_gen.vhd \
+  &amp;&amp; xelab work.tb_pps_gen -s tb_pps_gen &amp;&amp; xsim tb_pps_gen -R) | grep -E "RESULT|ERROR|Failure"
+# Expected: RESULT: PASS block=pps_gen
+vivado -mode batch -nojournal -nolog -source bench/pps_gen/build.tcl &gt; build/pps_gen.log 2&gt;&amp;1; grep "^PPS_GEN_BIT" build/pps_gen.log
+grep -c "All user specified timing constraints are met" build/pps_gen/timing.rpt
+# Expected: PPS_GEN_BIT …/build/pps_gen/pps_gen.bit, then 1 (timing met)</pre></div>
+  <p>2. Wiring, <strong>both boards off</strong> (ZedBoard: <code>ssh root@$NODE poweroff</code>, then SW8; Zybo unplugged). Male-male jumper wires, ground first:</p>
+  <div class="tbl"><table>
+    <tr><th>Wire</th><th>From (Zybo)</th><th>To (ZedBoard)</th></tr>
+    <tr><td>Ground</td><td>JE5</td><td>JB5</td></tr>
+    <tr><td>PPS</td><td>JE1</td><td>JB1 (<code>pps_in</code>)</td></tr>
+  </table></div>
+  <p>Zybo: Pmod JE is at the bottom of the right edge, above the USB-A port (JF, at the bottom, belongs to the processor). Same numbering as on the ZedBoard (H2): pin 1 at the marked end, 5 = ground.</p>
+  <p>3. Program the Zybo. Its boot jumper <strong>JP5 on JTAG</strong>; micro-USB cable from its <em>PROG/UART</em> port to the PC: it powers the Zybo (power jumper on <em>USB</em>) and carries its JTAG.</p>
+  <span class="where vmw">VMware</span>
+  <p>Give the JTAG cable of the Zybo to the VM: <em>VM</em> → <em>Removable Devices</em> → the Digilent device (e.g. <em>Digilent USB Device</em>) → <em>Connect (Disconnect from Host)</em>.</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>vivado -mode batch -nojournal -nolog -source bench/pps_gen/program.tcl | grep -E "target|ERROR"
+# Expected: target: localhost:3121/xilinx_tcf/Digilent/&lt;serial&gt; (one line: the Zybo)
+ZYBO=$(vivado -mode batch -nojournal -nolog -source bench/pps_gen/program.tcl | sed -n 's|^target: .*/Digilent/||p' | head -1); echo $ZYBO
+vivado -mode batch -nojournal -nolog -source bench/pps_gen/program.tcl -tclargs $ZYBO | grep -E "programmed|ERROR"
+# Expected: the serial of the Zybo, then programmed: localhost:3121/xilinx_tcf/Digilent/&lt;serial&gt;;
+#           LED LD0 of the Zybo blinks once per second</pre></div>
+  <p>The programming is lost each time the Zybo is unplugged: do step 3 again after that.</p>
+  <p>4. Power the ZedBoard (SW8; console as in H4 if wanted). With the PPS, <code>noded</code> goes through <code>TIME_SYNC</code>, <code>RF_INIT</code> and <code>CAL</code>, then stops in <code>SAFE</code> with the cause <code>HEARTBEAT</code>: no controller sends it heartbeats yet (<code>node-ctl</code>, part I).</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>NODE=$(journalctl -u dnsmasq-node | grep DHCPACK | tail -1 | awk '{print $(NF-2)}'); echo $NODE
+ssh root@$NODE 'python3 /opt/node/sys_timebase.py status | grep -E "^(STATUS|PPS_PERIOD|EXPECTED_FS) "
+  python3 -c "import json; t = json.load(open(\"/run/noded/state.json\")); print(t[\"state\"], t[\"causes\"], t[\"init_msg\"])"'
+# Expected: STATUS … PPS seen 1, PPS missing 0; PPS_PERIOD about 15625630 (+40 ppm: the two oscillators differ);
+#           EXPECTED_FS 15625000; then SAFE ['HEARTBEAT']</pre></div>
+  <p>5. READY with heartbeats: a loop of 30 s on the board itself sends the heartbeats a controller would send (ZeroMQ, Python of the board), and prints each change of state:</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>ssh root@$NODE python3 - &lt;&lt;'END'
+import time, zmq
+s = zmq.Context().socket(zmq.REQ)
+s.connect("tcp://127.0.0.1:5555")
+end, last = time.time() + 30, None
+while time.time() &lt; end:
+    s.send_json(dict(cmd="heartbeat", t_tai=time.time() + 37, epoch=1, controller="H5"))
+    r = s.recv_json()
+    if (r["state"], r["causes"]) != last:
+        last = (r["state"], r["causes"])
+        print(time.strftime("%H:%M:%S"), r["state"], r["causes"], flush=True)
+    time.sleep(0.5)
+END
+sleep 5; ssh root@$NODE 'python3 -c "import json; t = json.load(open(\"/run/noded/state.json\")); print(t[\"state\"], t[\"causes\"])"'
+# Expected: SAFE ['HEARTBEAT'], then READY [] a few seconds later; after the loop: SAFE ['HEARTBEAT']</pre></div>
+</div>
 </div>
 </div>
 
