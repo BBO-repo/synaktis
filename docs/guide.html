@@ -1576,10 +1576,10 @@ grep -c "All user specified timing constraints are met" build/pps_gen/timing.rpt
   <span class="where vmw">VMware</span>
   <p>Give the JTAG cable of the Zybo to the VM: <em>VM</em> → <em>Removable Devices</em> → the Digilent device (e.g. <em>Digilent USB Device</em>) → <em>Connect (Disconnect from Host)</em>.</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
-  <div class="code"><pre>vivado -mode batch -nojournal -nolog -source bench/pps_gen/program.tcl | grep -E "target|ERROR"
+  <div class="code"><pre>vivado -mode batch -nojournal -nolog -source bench/pps_gen/program.tcl | grep -E "^(target|ERROR)"
 # Expected: target: localhost:3121/xilinx_tcf/Digilent/&lt;serial&gt; (one line: the Zybo)
 ZYBO=$(vivado -mode batch -nojournal -nolog -source bench/pps_gen/program.tcl | sed -n 's|^target: .*/Digilent/||p' | head -1); echo $ZYBO
-vivado -mode batch -nojournal -nolog -source bench/pps_gen/program.tcl -tclargs $ZYBO | grep -E "programmed|ERROR"
+vivado -mode batch -nojournal -nolog -source bench/pps_gen/program.tcl -tclargs $ZYBO | grep -E "^(programmed|ERROR)"
 # Expected: the serial of the Zybo, then programmed: localhost:3121/xilinx_tcf/Digilent/&lt;serial&gt;;
 #           LED LD0 of the Zybo blinks once per second</pre></div>
   <p>The programming is lost each time the Zybo is unplugged: do step 3 again after that.</p>
