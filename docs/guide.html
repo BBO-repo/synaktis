@@ -1485,8 +1485,64 @@ sudo usermod -aG dialout $USER
 id -nG | grep -w dialout
 # Expected: dialout in the list</pre></div>
 </div>
-<div class="step todo-step" data-step="board4">
-  <div class="step-head"><h3><span class="num">H4</span>First boot and health check</h3><span class="badge todo">to be written</span></div>
+<div class="step" data-step="board4">
+  <div class="step-head"><h3><span class="num">H4</span>First boot and health check</h3><span class="badge draft">draft</span></div>
+  <p>The board boots from the SD card of H1, cabled as in H2, with the VM ready as in H3. Without PPS (H5), the node service stops on purpose in <code>SAFE</code> with the cause <code>PPS</code>: everything else is checked here.</p>
+  <p>1. Open the serial console <strong>before</strong> powering the board: <code>tio</code> waits for the USB-UART bridge of J14, which only exists once the board is on (quit: <kbd>Ctrl</kbd>+<kbd>T</kbd>, then <kbd>q</kbd>):</p>
+  <span class="where lin">Ubuntu VM · Terminal 1</span>
+  <div class="code"><pre>tio -b 115200 /dev/ttyACM0</pre></div>
+  <p>2. Power the board (switch SW8). The host sees a new USB device, the USB-UART bridge of the ZedBoard (<code>Cypress-USB2UART-Ver1.0G</code>): give it to the VM.</p>
+  <span class="where vmw">VMware</span>
+  <ul>
+    <li>A window <em>Removable Devices</em> lists the new device: it only informs, click <em>OK</em>.</li>
+    <li><em>VM</em> → <em>Removable Devices</em> → <code>Cypress-USB2UART-Ver1.0G</code> → <em>Connect (Disconnect from Host)</em> (or right click on its USB icon in the status bar of VMware).</li>
+    <li>Linux host: VMware asks because the serial driver of the host (<code>cdc_acm</code>) has taken the device: <em>OK</em> (nothing uses it on the host). Tick <em>Never show this hint again</em> to skip the question next time.</li>
+  </ul>
+  <p><code>tio</code> then prints <code>Connected</code>. The board started while the bridge moved to the VM, so its first lines are lost: press <strong>PS-RST</strong> (BTN7, a push button, not SW8) to boot again with the console open. Expected on the console, in this order:</p>
+  <div class="tbl"><table>
+    <tr><th>Stage</th><th>Expected</th></tr>
+    <tr><td>U-Boot, first boot only</td><td><code>boot: environment initialised (bootlimit 3, refclk xo)</code> (not seen if the first boot happened before the console was connected)</td></tr>
+    <tr><td>U-Boot</td><td><code>Found U-Boot script /boot.scr</code>, <code>boot: boot set current, DTB xo, upgrade_available 0, bootcount …</code>, <code>boot: loading the bitstream</code>, the date of the bitstream of G2; the blue LED <strong>DONE</strong> lights up</td></tr>
+    <tr><td>Linux</td><td><code>Linux version 6.12.0-g40201abd70d8</code>, <code>ad9361_probe : AD936x Rev 0 successfully initialized</code>, <code>Welcome to Debian GNU/Linux 13 (trixie)!</code>, <code>Hostname set to &lt;node-&lt;h&gt;&gt;</code></td></tr>
+    <tr><td>Services</td><td><code>node-firstboot</code>, <code>noded</code>, <code>ssh</code>, <code>chrony</code>, <code>avahi-daemon</code> started (<code>[  OK  ]</code>), then <code>node-&lt;h&gt; login:</code> and <code>end0: Link is Up - 1Gbps/Full</code></td></tr>
+  </table></div>
+  <div class="note">
+    <p>Harmless messages: <code>FAT-fs (mmcblk0p1): Volume was not properly unmounted</code>, <code>EXT4-fs … recovery complete</code> and a journal <code>corrupted or uncleanly shut down</code> after a reset with PS-RST or a power cut (the file systems repair themselves); <code>adf4350 … Probe failed (muxout)</code> (synthesizers of the ADI device tree, absent from the FMCOMMS3); <code>iiod.service:16: Invalid environment assignment</code> (Debian package of iiod); <code>bootcount 1</code> (only stored while an update is tried).</p>
+  </div>
+  <p>To log in on the console: <code>root</code> and the password of G4. To give the bridge to the VM automatically at each power-on: VMware <em>Edit</em> → <em>Preferences</em> → <em>USB</em>, connect new devices to the virtual machine (option name depends on the version).</p>
+  <p>3. The board takes its address from the VM, then you reach it with your key (the first connection asks to accept its host key: <code>yes</code>):</p>
+  <span class="where lin">Ubuntu VM · Terminal 2</span>
+  <div class="code"><pre>journalctl -u dnsmasq-node --since "10 min ago" | grep DHCPACK
+# Expected: DHCPACK(ens37) 192.168.2.&lt;n&gt; 02:5a:&lt;h&gt; node-&lt;h&gt;   (MAC and name derived from the DNA)
+NODE=192.168.2.&lt;n&gt;                         # the address above
+ssh root@$NODE hostname
+# Expected: node-&lt;h&gt;, without password</pre></div>
+  <p>4. Health check, from the VM (one command on the board):</p>
+  <span class="where lin">Ubuntu VM · Terminal 2</span>
+  <div class="code"><pre>ssh root@$NODE '
+  cat /etc/node/identity.toml /etc/node/image
+  python3 /opt/node/identity.py read
+  df -h / | tail -1
+  chronyc -n sources | grep 192.168.2.1
+  fw_printenv bootlimit refclk upgrade_available
+  iio_info 2&gt;/dev/null | grep -E "iio:device.*(ad9361-phy|cf-ad9361)"
+  python3 /opt/node/sys_safety.py status | grep SAFETY_STATUS
+  systemctl is-active node-firstboot noded node-update-guard.timer
+  python3 -c "import json; t = json.load(open(\"/run/noded/state.json\")); print(t[\"state\"], t[\"causes\"], t[\"init_msg\"])"'</pre></div>
+  <div class="tbl"><table>
+    <tr><th>Check</th><th>Expected</th></tr>
+    <tr><td>Identity</td><td><code>dna</code>, <code>mac = "02:5a:&lt;h&gt;"</code>, <code>hostname = "node-&lt;h&gt;"</code>, <code>image</code> = the version of G6; then the same version alone (<code>/etc/node/image</code>)</td></tr>
+    <tr><td><code>identity.py read</code></td><td><code>DNA … (valid), node-&lt;h&gt;, 02:5a:&lt;h&gt;, BUILD_HASH &lt;BIT_HASH of G2&gt;</code></td></tr>
+    <tr><td>Root partition</td><td>Size of the SD card (about 29G for a 32 GB card), not 2.7G: grown at the first boot</td></tr>
+    <tr><td>Time</td><td><code>^* 192.168.2.1</code> (or <code>^+</code>, <code>^?</code> during the first minute): the board takes its time from the VM</td></tr>
+    <tr><td>U-Boot environment</td><td><code>bootlimit=3</code>, <code>refclk=xo</code>, <code>upgrade_available=0</code></td></tr>
+    <tr><td>AD9361</td><td>Devices <code>ad9361-phy</code>, <code>cf-ad9361-lpc</code>, <code>cf-ad9361-dds-core-lpc</code></td></tr>
+    <tr><td>Interlock, emergency stop (H2)</td><td><code>inputs ilk_ok 1, estop_n 1</code> (0: a wire of JB is missing)</td></tr>
+    <tr><td>Services</td><td><code>active</code> 3 times</td></tr>
+    <tr><td>Node service</td><td><code>SAFE ['PPS'] PPS never received since the bitstream was loaded (PPS_PERIOD = 0)</code>: expected without PPS (H5)</td></tr>
+  </table></div>
+  <p>To switch the board off: <code>ssh root@$NODE poweroff</code>, wait for the console to stop, then SW8.</p>
+</div>
 <div class="step todo-step" data-step="board5">
   <div class="step-head"><h3><span class="num">H5</span>PPS source</h3><span class="badge todo">to be written</span></div>
 </div>
