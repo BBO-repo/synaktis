@@ -1,0 +1,17 @@
+# node-ctl: rate budget of the VITA-49 stream of a node, per mode, measured in WP01 (T01.19: Python sender of the
+# node service, direct 1 GbE link, fs = 15.625 MSPS). A segment is refused if its mean rate (windows included) or its
+# rate during a window goes over the one of its mode. MB/s = 10^6 bytes of data per second (I and Q on 16 bits per
+# signal; M1 1 signal, M2 2, M3 3). To be measured again when the sender changes.
+fs_hz = 15625000
+
+[mode.M1]
+mean_mb_s = 7.8125       # M1 x4 at 50 % passed twice; continuous M1 x4 failed 2 times out of 3
+burst_mb_s = 15.625      # burst of M1 x4; M1 x2 at 50 % and M1 x1 at 25 % (bursts of 31.25 and 62.5) failed
+
+[mode.M2]
+mean_mb_s = 7.8125       # M2 x4 at 25 % passed, M2 x4 at 50 % failed
+burst_mb_s = 31.25       # burst of M2 x4 at 25 %
+
+[mode.M3]
+mean_mb_s = 0.0          # not measured (second DMA in addition): every M3 stream refused
+burst_mb_s = 0.0

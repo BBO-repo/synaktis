@@ -1,0 +1,8 @@
+# node-ctl: compatibility matrix. A node is accepted if one [[compatible]] line accepts at the same time its protocol
+# (proto), its software (sw, version of noded) and its bitstream (bit, BUILD_HASH of G2); "*": any value.
+# BUILD_HASH changes with every change of the HDL sources: add the new value here after a new G2 (identity.py read on
+# the board, or the BIT_HASH line of G2).
+[[compatible]]
+proto = [1]
+sw = ["1.0"]
+bit = ["0e6180d8"]

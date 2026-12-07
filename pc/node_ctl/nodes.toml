@@ -1,0 +1,3 @@
+# node-ctl: slot of each node (host name -> slot), for the logs and the status lines of run
+[node]
+node-e214197b = "bench-1"

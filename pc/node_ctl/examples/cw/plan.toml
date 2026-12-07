@@ -1,0 +1,36 @@
+# Minimal plan for a first test of node-ctl: 3 pulses of 100 us (PW 1562 samples), 1 ms apart, on TX1, CW at
+# +1 MHz from the LO (slot 0, type 0: phase increment 274877907 = 1 MHz / 15.625 MHz x 2^32). No RF output used. With the
+# start-up attenuation of noded.toml (89.75 dB on TX1), the board transmits next to nothing.
+[plan]
+name = "cw"
+fs_hz = 15625000
+
+[duty]
+duty_max = 1000000
+duty_rate = 65536
+
+[watchdog]
+wdg_max = 1562500
+
+[rf]
+cfg = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+direct = 0
+
+[tables]
+pri = [15625]
+pw = [1562]
+
+[[slot]]
+num = 0
+words = [0, 274877907, 0, 0]
+
+[[burst]]
+dt = 0
+n = 3
+pri = [0, 1]
+pw = [0, 1]
+slot = 0
+channels = 1
+pilot = 0
+chain = 0
+amp = 16384
