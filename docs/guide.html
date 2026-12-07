@@ -1583,7 +1583,7 @@ vivado -mode batch -nojournal -nolog -source bench/pps_gen/program.tcl -tclargs 
 # Expected: the serial of the Zybo, then programmed: localhost:3121/xilinx_tcf/Digilent/&lt;serial&gt;;
 #           LED LD0 of the Zybo blinks once per second</pre></div>
   <p>The programming is lost each time the Zybo is unplugged: do step 3 again after that.</p>
-  <p>4. Power the ZedBoard (SW8; console as in H4 if wanted). With the PPS, <code>noded</code> goes through <code>TIME_SYNC</code>, <code>RF_INIT</code> and <code>CAL</code>, then stops in <code>SAFE</code> with the cause <code>HEARTBEAT</code>: no controller sends it heartbeats yet (<code>node-ctl</code>, part I).</p>
+  <p>4. Power the ZedBoard (SW8; console as in H4 if wanted) and wait about a minute for it to boot (login prompt on the console, or a new <code>DHCPACK</code> line in <code>journalctl -u dnsmasq-node</code>); if <code>ssh</code> below answers <em>Connection refused</em> or nothing, wait 30 s more and run it again. With the PPS, <code>noded</code> goes through <code>TIME_SYNC</code>, <code>RF_INIT</code> and <code>CAL</code>, then stops in <code>SAFE</code> with the cause <code>HEARTBEAT</code>: no controller sends it heartbeats yet (<code>node-ctl</code>, part I).</p>
   <span class="where lin">Ubuntu VM · Terminal</span>
   <div class="code"><pre>NODE=$(journalctl -u dnsmasq-node | grep DHCPACK | tail -1 | awk '{print $(NF-2)}'); echo $NODE
 ssh root@$NODE 'python3 /opt/node/sys_timebase.py status | grep -E "^(STATUS|PPS_PERIOD|EXPECTED_FS) "
