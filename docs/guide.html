@@ -1651,8 +1651,45 @@ sleep 2; grep -ho '"name": "[A-Z_]*"' build/ctl/pl_log_*.jsonl | sort | uniq -c
 #           caught up by run since the start of noded may also hold older entries (PPS_LOST, PPS_BACK… of earlier
 #           handling of the bench)</pre></div>
 </div>
-<div class="step todo-step" data-step="use2">
-  <div class="step-head"><h3><span class="num">I2</span>Capture and analyse IQ data on the PC</h3><span class="badge todo">to be written</span></div>
+<div class="step" data-step="use2">
+  <div class="step-head"><h3><span class="num">I2</span>Capture and analyse IQ data on the PC</h3><span class="badge draft">draft</span></div>
+  <p>Seven demonstration plans show what the node does, each on one plot: the WTE emits, rx_bf captures in RX windows of the same plan, and the PC plots what it receives. Tools in <code>pc/demo/</code>: <code>plans.py</code> writes the plans, <code>capture.py</code> sends one to the node and records its RX windows (it sends the heartbeats itself: <code>node-ctl run</code> is not needed), <code>plots.py</code> draws the figures.</p>
+  <div class="tbl"><table>
+    <tr><th>Demo</th><th>Emission</th><th>Figure</th></tr>
+    <tr><td><code>tone</code></td><td>CW pulse at +1 MHz on TX2, 200 µs</td><td>Envelope, I and Q at the start of the pulse, spectrum (peak at +1 MHz)</td></tr>
+    <tr><td><code>chirp</code></td><td>Linear chirp of 10 MHz in 20 µs on TX2</td><td>Spectrogram (frequency ramp); pulse compression by the matched filter: about 90 ns, i.e. 14 m</td></tr>
+    <tr><td><code>pulses</code></td><td>8 CW pulses, PRI 100/130/100/170 µs, PW 10/5/20/15 µs</td><td>Envelope of the burst with the measured PRI and PW</td></tr>
+    <tr><td><code>barker</code></td><td>Barker 13 code from the waveform table, on TX2</td><td>Chips brought back to their phase; matched filter, side lobes near 1/13 (−22 dB)</td></tr>
+    <tr><td><code>phase</code></td><td>CW on TX1 and TX2, TX2 turned by 0/90/180/270° by the channel sets</td><td>Phase RX2 − RX1 measured against the phase set</td></tr>
+    <tr><td><code>delay</code></td><td>Chirp on TX1 and TX2, TX2 delayed by 0 to 10 samples by the channel sets</td><td>Delay measured against the delay set (true time delay, to 1/64 sample)</td></tr>
+    <tr><td><code>beam</code></td><td>CW on TX1 and TX2; 12 RX windows of the beam (M1), RX2 turned by 0 to 330° by the beam sets</td><td>Beam power against the phase: beam pattern of two channels (maximum where RX1 and RX2 add up)</td></tr>
+  </table></div>
+  <p>Cabling, board running as in H5: two identical SMA cables on the FMCOMMS3, <strong>TX1A → RX1A</strong> and <strong>TX2A → RX2A</strong> (as in WP01). TX attenuations stay at 30 dB or more. The start-up attenuation of TX1 is 89.75 dB (<code>noded.toml</code>): the demos on TX1 and TX2 need 30 dB on both, set by <code>configure</code> (the node then runs a full initialization, about 15 s; the setting lasts until the node service restarts).</p>
+  <span class="where lin">Ubuntu VM · Terminal</span>
+  <div class="code"><pre>sudo apt install -y python3-numpy python3-matplotlib
+NODE=$(journalctl -u dnsmasq-node | grep DHCPACK | tail -1 | awk '{print $(NF-2)}'); echo $NODE
+python3 pc/node_ctl/node_ctl.py raw '{"cmd": "configure", "tx": {"atten_db": [30, 30]}}' --node $NODE | grep '"ok"'
+# Expected: "ok": true
+python3 pc/demo/plans.py -o build/demo
+# Expected: 7 lines build/demo/&lt;demo&gt;/plan.toml: … burst(s), … RX window(s)
+for d in tone chirp pulses barker phase delay beam; do
+  python3 pc/demo/capture.py build/demo/$d --node $NODE | grep -E "^(plan|build)" &amp;&amp; python3 pc/demo/plots.py build/demo/$d
+done
+# Expected for each demo: plan &lt;demo&gt;-…: first burst …, then capture.npz: N windows of N, its figures of merit and
+#   build/demo/&lt;demo&gt;/&lt;demo&gt;.png
+cp build/demo/*/*.png /mnt/share/out/</pre></div>
+  <p>The figures are in <code>build/demo/&lt;demo&gt;/&lt;demo&gt;.png</code>, copied into the shared folder (<code>out</code>). Expected figures of merit:</p>
+  <div class="tbl"><table>
+    <tr><th>Demo</th><th>Expected</th></tr>
+    <tr><td><code>tone</code></td><td>Peak at +1.000 MHz</td></tr>
+    <tr><td><code>chirp</code></td><td>−3 dB width about 90 ns (14 m), first side lobes about −13 dB</td></tr>
+    <tr><td><code>pulses</code></td><td>PW 10/5/20/15 µs, PRI 100/130/100/170 µs, twice</td></tr>
+    <tr><td><code>barker</code></td><td>Highest side lobe −20 to −22 dB</td></tr>
+    <tr><td><code>phase</code></td><td>Error of a few degrees at most</td></tr>
+    <tr><td><code>delay</code></td><td>Error of a fraction of 1/64 sample</td></tr>
+    <tr><td><code>beam</code></td><td>Maximum where the RX calibration aligns RX1 and RX2 (0° with a calibrated <code>cal_rx.toml</code>; elsewhere with the neutral one), null 25 dB or more below</td></tr>
+  </table></div>
+  <p>Each window of a capture is in <code>capture.npz</code> (int16, <code>n × 4</code> in M2: RX1 I, Q, RX2 I, Q; <code>n × 2</code> in M1: beam I, Q), with the headers sent by the node (time of opening <code>t_open</code> in samples of COUNTER, mode, beam set): new plots can start from there.</p>
 </div>
 
 <!-- ============================ TROUBLESHOOTING ============================ -->
