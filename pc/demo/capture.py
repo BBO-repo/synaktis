@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Runs a demonstration plan on a node and records its RX windows (pc/demo/plans.py, then pc/demo/plots.py).
 
-Usage: capture.py FOLDER --node H [--repeat N] [--period S] [--in S] [--timeout S]
+Usage: capture.py FOLDER --node H [--atten A1,A2] [--repeat N] [--period S] [--in S] [--timeout S]
 
 Subscribes to the RX windows of the node (port 5557, topic rx), sends heartbeats (so the node is READY even without
-node-ctl run; harmless if run is also going), waits for READY, sends FOLDER/plan.toml (start at now + --in), then
-collects the windows of every repetition. Writes FOLDER/capture.npz: one array per window (w000, w001, …: int16,
+node-ctl run; harmless if run is also going), waits for READY, with --atten sets the TX attenuations (configure: full
+initialization of the node, about 15 s, kept until the node service restarts) and waits for READY again, sends
+FOLDER/plan.toml (start at now + --in), then collects the windows of every repetition. Writes FOLDER/capture.npz: one array per window (w000, w001, …: int16,
 n x 4 in M2 = RX1 I, Q, RX2 I, Q; n x 2 in M1 = beam I, Q), the headers of the windows (JSON, key headers) and the
 reply of the node to the plan (key reply).
 Dependencies: pyzmq, numpy; tomllib or tomli. Exit codes: 0 OK, 1 node missing or not READY, 2 plan refused,
@@ -38,6 +39,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("folder", type=Path)
     ap.add_argument("--node", required=True)
+    ap.add_argument("--atten", help="TX1,TX2 attenuations in dB, set before the plan (e.g. 30,30)")
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--period", type=float, default=0.0, help="seconds between two repetitions")
     ap.add_argument("--in", dest="in_s", type=float, default=0.8, help="start in S seconds")
@@ -57,16 +59,30 @@ def main():
     stop = threading.Event()
     threading.Thread(target=heartbeats, args=(ctx, a.node, stop), daemon=True).start()
     c = Client(ctx, a.node)
-    try:
-        end = time.monotonic() + 40                 # a configure just before reinitializes the node (about 15 s)
-        state = None
+
+    def wait_ready(delay):
+        end, state = time.monotonic() + 40, None    # a reinitialization takes about 15 s
+        time.sleep(delay)
         while time.monotonic() < end and state != "READY":
             time.sleep(0.5)
             r = c.request(dict(cmd="status"), 2.0)
             state = r.get("state") if r else None
         if state != "READY":
             print(f"capture: node {a.node} not READY ({state})", file=sys.stderr)
+        return state == "READY"
+
+    try:
+        if not wait_ready(0):
             return 1
+        if a.atten:
+            atten = [float(v) for v in a.atten.split(",")]
+            r = c.request(dict(cmd="configure", tx=dict(atten_db=atten)), 5.0)
+            if not r or not r.get("ok"):
+                print(f"capture: configure refused: {r}", file=sys.stderr)
+                return 2
+            print(f"configure: ok, TX attenuations {atten} dB")
+            if not wait_ready(1.0):                 # leaves READY at once for the reinitialization
+                return 1
         req = dict(cmd="plan", id=f"{p['plan']['name']}-{int(time.time())}", start_tai=tai() + a.in_s,
                    repeat=a.repeat, period_s=a.period, plan=p)
         reply = c.request(req, 5.0)
