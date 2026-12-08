@@ -10,6 +10,8 @@ Usage: plots.py FOLDER [FOLDER...]
   phase    phase of RX2 against RX1 measured in each window, against the phase set by the channel set
   delay    delay of RX2 against RX1 measured in each window (cross-spectrum), against the delay of the channel set
   beam     power of the RX beam (M1) in each window, against the phase of RX2 in its beam set (beam pattern)
+  snr      phase RX2 - RX1 estimated on a pilot burst, then SNR against the level: one channel before and after the
+           matched filter, plain sum and coherent sum of RX1 and RX2 (gain of the filter and of the coherent sum)
 
 Each plot also prints its figures of merit. Dependencies: numpy, matplotlib (Agg: no display needed); tomllib or tomli.
 """
@@ -245,14 +247,124 @@ def plot_beam(folder, plan, h, d):
     fine = np.linspace(-180, 180, 361)
     fit = a0 + np.hypot(bc, bs) * np.cos(np.radians(fine + theta))
     ref = p.max()
+    null_fit = 10 * np.log10(max(a0 - np.hypot(bc, bs), 1e-9 * ref) / (a0 + np.hypot(bc, bs)))
     fig, ax = plt.subplots(figsize=(8, 4.5))
     ax.plot(ph, 10 * np.log10(p / ref), "o", ms=7, label="measured (one RX window per beam set)")
     ax.plot(fine, 10 * np.log10(np.maximum(fit, 1e-9) / ref), "k--", lw=0.8, label="two-channel model")
     ax.set(xlabel="phase of RX2 in the beam set (deg)", ylabel="beam power (dB)", ylim=(-50, 3),
-           title=f"RX beam: maximum at {-theta:+.0f} deg, null depth {10 * np.log10(p.min() / ref):.1f} dB")
+           title=f"RX beam: maximum at {-theta:+.0f} deg, null {null_fit:.0f} dB (model)")
     ax.legend()
-    print(f"beam: maximum at {-theta:+.1f} deg, depth of the null {10 * np.log10(p.min() / ref):.1f} dB")
+    print(f"beam: maximum at {-theta:+.1f} deg, null of the model {null_fit:.1f} dB at {(360 - theta) % 360 - 180:+.1f} deg "
+          f"(lowest measured point {10 * np.log10(p.min() / ref):.1f} dB, beam sets every 30 deg)")
     finish(fig, folder, "beam", "RX beamforming in rx_bf: beam (M1) of RX1 and RX2, RX2 turned by the beam sets")
+
+
+def plot_snr(folder, plan, h, d):
+    """Pilot burst (first, full level): phase RX2 - RX1 at the peak of the matched filter. Then for each level: SNR of
+    one channel before and after the matched filter, of the plain sum RX1 + RX2 and of the coherent sum (RX2 turned
+    back by the phase of the pilot), all after the matched filter. SNR after the filter: peak power over the power
+    of the filtered noise; before: power of the pulse over the power of the noise, per sample."""
+    x1, x2 = rx(d[0], 1), rx(d[0], 2)
+    pw, step = plan["tables"]["pw"][0], plan["tables"]["pri"][0]
+    bursts = plan["burst"]
+    lv = np.array([20 * np.log10(b["amp"] / bursts[0]["amp"]) for b in bursts])
+    ref = chirp_ref(10e6, pw)
+    mf = lambda s: np.convolve(s, np.conj(ref[::-1]), mode="full")[:len(s)]
+    y1, y2 = mf(x1), mf(x2)
+    e = np.abs(y1) ** 2 + np.abs(y2) ** 2
+    k0 = int(np.argmax(e[:step + 2 * pw]))                  # peak of the pilot (end of the pulse in the window)
+    peaks = k0 + step * np.arange(len(bursts))
+    h1, h2 = y1[k0], y2[k0]
+    phi = np.angle(h2 * np.conj(h1))
+    ys = y1 + np.exp(-1j * phi) * y2                        # coherent sum, phase of the pilot compensated
+    yr = y1 + y2                                            # plain sum, without compensation
+    n = len(x1)
+    # noise: filtered outputs away from every peak, raw samples outside every pulse (margins of 8 samples)
+    out_mask = np.ones(n, bool)
+    in_mask = np.ones(n, bool)
+    out_mask[:pw + 8] = False
+    for p in peaks:
+        out_mask[max(p - pw - 8, 0):p + pw + 8] = False
+        in_mask[max(p - pw - 8, 0):p + 9] = False
+    noise_out = {k: np.mean(np.abs(y[out_mask]) ** 2) for k, y in (("1", y1), ("2", y2), ("s", ys), ("r", yr))}
+    noise_in = {"1": np.mean(np.abs(x1[in_mask]) ** 2), "2": np.mean(np.abs(x2[in_mask]) ** 2)}
+
+    def snr_in(x, ch, ks):
+        p = np.mean([np.mean(np.abs(x[peaks[k] - pw + 1 + 4:peaks[k] + 1 - 4]) ** 2) for k in ks])
+        return 10 * np.log10(max(p / noise_in[ch] - 1, 1e-6))
+
+    def snr_out(y, key, ks):
+        p = np.mean(np.abs(y[peaks[ks]]) ** 2)
+        return 10 * np.log10(max(p / noise_out[key] - 1, 1e-6))
+
+    levels = sorted(set(lv[1:]), reverse=True)
+    rows = []
+    for L in levels:
+        ks = np.flatnonzero(lv == L)
+        rows.append([L, snr_in(x1, "1", ks), snr_in(x2, "2", ks), snr_out(y1, "1", ks), snr_out(y2, "2", ks),
+                     snr_out(yr, "r", ks), snr_out(ys, "s", ks)])
+    rows = np.array(rows)
+    pilot_in = [snr_in(x1, "1", [0]), snr_in(x2, "2", [0])]
+    g_mf = 10 * np.log10(pw)
+    # expected gains from the pilot: coherent sum (|h1| + |h2|)^2 / (n1 + n2), plain sum |h1 + h2|^2 / (n1 + n2),
+    # against the better channel |h|^2 / n
+    best = max(abs(h1) ** 2 / noise_out["1"], abs(h2) ** 2 / noise_out["2"])
+    g_coh = 10 * np.log10((abs(h1) + abs(h2)) ** 2 / (noise_out["1"] + noise_out["2"]) / best)
+    g_raw = 10 * np.log10(abs(h1 + h2) ** 2 / (noise_out["1"] + noise_out["2"]) / best)
+    # measured gains on the levels where the filtered SNR is between 10 and 50 dB (well above the noise, below the
+    # limit of the pilot)
+    ok = (rows[:, 3] > 10) & (rows[:, 3] < 50) & (rows[:, 1] > -20)
+    one = np.maximum(rows[:, 3], rows[:, 4])
+    m_mf = np.median(rows[ok, 3] - rows[ok, 1]) if ok.any() else np.nan
+    m_coh = np.median(rows[ok, 6] - one[ok]) if ok.any() else np.nan
+    m_raw = np.median(rows[ok, 5] - one[ok]) if ok.any() else np.nan
+
+    fig, ax = plt.subplots(1, 3, figsize=(17, 4.8))
+    t = np.arange(n) / FS * 1e3
+    smooth = np.convolve(np.abs(x1) ** 2, np.ones(16) / 16, mode="same") / noise_in["1"]   # 1 µs average
+    ax[0].plot(t, 10 * np.log10(smooth), lw=0.6)
+    for k in [0] + [int(np.flatnonzero(lv == L)[0]) for L in levels]:
+        ax[0].annotate("pilot" if k == 0 else f"{lv[k]:.0f} dB", (t[peaks[k] - pw // 2],
+                       10 * np.log10(smooth[peaks[k] - pw + 1:peaks[k]].max()) + 1.5), fontsize=8, ha="center")
+    ax[0].set(xlabel="time (ms)", ylabel="power of RX1 over the noise (dB, 1 µs average)",
+              title="RX1 before filtering: pilot, then 4 bursts per level", ylim=(-5, None))
+    # weak level shown: the lowest one where the coherent sum is still 12 dB above the noise
+    weak = [i for i, r in enumerate(rows) if r[6] > 12]
+    i_w = weak[-1] if weak else len(rows) - 1
+    k_w = int(np.flatnonzero(lv == rows[i_w, 0])[0])
+    z = slice(peaks[k_w] - pw, peaks[k_w] + pw // 2)
+    tz = (np.arange(n)[z] - peaks[k_w]) / FS * 1e6
+    ax[1].plot(tz, np.abs(x1[z]) / noise_in["1"] ** 0.5, lw=0.5, color="0.6", label="RX1, before filtering")
+    for y, key, lab in ((y1, "1", "RX1, matched filter"), (yr, "r", "RX1 + RX2, not compensated"),
+                        (ys, "s", "RX1 + RX2, compensated (coherent)")):
+        ax[1].plot(tz, np.abs(y[z]) / noise_out[key] ** 0.5, lw=0.9, label=lab)
+    ax[1].set(xlabel="time from the peak (µs)", ylabel="amplitude over the rms noise",
+              title=f"burst at {rows[i_w, 0]:.0f} dB: SNR {rows[i_w, 1]:.0f} dB (RX1) -> {rows[i_w, 6]:.0f} dB (coherent)")
+    ax[1].legend(fontsize=8, loc="upper left")
+    rows_p = np.where(rows > -40, rows, np.nan)            # SNR not measurable (no signal above the noise)
+    rows_p[:, 1:3] = np.where(rows[:, 1:3] > -12, rows[:, 1:3], np.nan)   # below, lost in the error on the noise
+    L = rows[:, 0]
+    ax[2].plot(L, rows_p[:, 1], "o", color="0.5", label="RX1 before filtering")
+    ax[2].plot(L, rows_p[:, 3], "s", label="RX1, matched filter")
+    ax[2].plot(L, rows_p[:, 4], "s", mfc="none", label="RX2, matched filter")
+    ax[2].plot(L, rows_p[:, 5], "^", label="RX1 + RX2, not compensated")
+    ax[2].plot(L, rows_p[:, 6], "D", label="RX1 + RX2, coherent")
+    base_in = pilot_in[0] + L
+    ax[2].plot(L, base_in, "--", color="0.5", lw=0.8, label="pilot - level (RX1)")
+    ax[2].plot(L, base_in + g_mf, "k--", lw=0.8, label=f"+ 10 log N = +{g_mf:.1f} dB")
+    ax[2].set(xlabel="level of the burst (dB from the pilot)", ylabel="SNR (dB)",
+              title=f"matched filter +{m_mf:.1f} dB, coherent sum +{m_coh:.1f} dB")
+    ax[2].grid(alpha=0.3)
+    ax[2].legend(fontsize=7)
+    print(f"snr: phase RX2 - RX1 of the pilot {np.degrees(phi):+.1f} deg, pilot SNR {pilot_in[0]:.1f} / "
+          f"{pilot_in[1]:.1f} dB (RX1 / RX2, before filtering)")
+    for r in rows:
+        print(f"  {r[0]:+4.0f} dB: before {r[1]:6.1f} / {r[2]:6.1f}, matched filter {r[3]:6.1f} / {r[4]:6.1f}, "
+              f"sum {r[5]:6.1f}, coherent {r[6]:6.1f} dB")
+    print(f"snr: gain of the matched filter {m_mf:+.1f} dB (10 log N = {g_mf:.1f} dB, N = {pw}), coherent sum "
+          f"{m_coh:+.1f} dB (expected {g_coh:+.1f}), plain sum {m_raw:+.1f} dB (expected {g_raw:+.1f}), against the "
+          f"better channel")
+    finish(fig, folder, "snr", "SNR gain: matched filter, then coherent sum of RX1 and RX2 (phase estimated on a pilot)")
 
 
 def main():

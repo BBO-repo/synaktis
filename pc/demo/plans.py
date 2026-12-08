@@ -11,6 +11,9 @@ Usage: plans.py -o FOLDER [DEMO...]        (all demos by default; one subfolder 
   phase    CW on TX1 and TX2, 4 bursts whose channel sets give TX2 a phase of 0, 90, 180, 270 deg; one window each
   delay    chirp on TX1 and TX2, 6 bursts whose channel sets delay TX2 by 0, 0.25, 0.5, 1, 3.7, 10 samples
   beam     CW on TX1 and TX2 together; 12 RX windows of the beam (M1) whose beam sets turn RX2 by 0 to 330 deg
+  snr      chirp on TX1 and TX2: one pilot burst at full level, then 4 bursts at each level from -10 to -60 dB (amplitude
+           of the burst), one M2 window; the PC estimates the phase RX2 - RX1 on the pilot, then compares the SNR of
+           one channel, of the matched filter and of the coherent sum of RX1 and RX2
 
 Timing: samples at fs = 15.625 MSPS. Each burst starts LEAD samples after its RX window opens, so that the window shows
 the noise before the pulse, the path delay (about 40 samples on the bench) and the whole pulse.
@@ -25,7 +28,9 @@ from pathlib import Path
 
 FS = 15_625_000
 LEAD = 256                                   # window opens LEAD samples before the burst
-DEMOS = ("tone", "chirp", "pulses", "barker", "phase", "delay", "beam")
+DEMOS = ("tone", "chirp", "pulses", "barker", "phase", "delay", "beam", "snr")
+SNR_LEVELS_DB = (-10, -20, -30, -40, -50, -60)
+SNR_REPS = 4
 
 
 def inc(f):
@@ -140,6 +145,17 @@ def demo(name, folder):
             p["bset"].append({"num": k, "amp1": 1.0, "phase1_deg": 0.0, "delay1": 0.0, "amp2": 1.0,
                               "phase2_deg": 30.0 * k - (360.0 if 30 * k > 180 else 0.0), "delay2": 0.0})
             p["window"].append(window(2 * LEAD + k * (dur + gap), dur, mode="M1", bset=k))
+    elif name == "snr":
+        p = base(name, "chirp of 10 MHz in 20 us on TX1 and TX2: pilot burst at full level, then 4 bursts at each level "
+                       "from -10 to -60 dB; one M2 window (SNR gain of the matched filter and of the coherent sum)")
+        pw, step = us(20), 800
+        p["tables"].update(pri=[step], pw=[pw])
+        p["slot"].append({"num": 0, "words": slot_chirp(10e6, pw)})
+        p["cset"].append(cset(0))
+        levels = [0] + [lv for lv in SNR_LEVELS_DB for _ in range(SNR_REPS)]
+        for k, lv in enumerate(levels):
+            p["burst"].append(burst(LEAD + k * step, 1, (0, 1), (0, 1), 0, 3, amp=round(16384 * 10 ** (lv / 20))))
+        p["window"].append(window(0, len(levels) * step + 2 * LEAD))
     else:
         raise ValueError(name)
     for key in ("cset", "window", "bset"):
