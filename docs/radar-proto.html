@@ -181,15 +181,17 @@ svg text { font-family: var(--sans); }
 #toc a.on span { color: var(--accent); }
 body.toc #deck { left: 250px; }
 body:not(.toc) #toc { display: none; }
-#nav { position: fixed; right: 18px; bottom: 14px; display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); z-index: 5; }
-#nav button { border: 1px solid var(--line); background: var(--paper); border-radius: 4px; padding: 4px 10px; cursor: pointer; font-size: 14px; color: var(--ink); }
+.foot .pg { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.foot .pg button { border: 1px solid var(--line); background: var(--paper); border-radius: 4px; width: 46px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: var(--ink); }
+.foot .pg svg { width: 14px; height: 14px; display: block; }
+.foot .pg button:disabled { opacity: .35; cursor: default; }
 #bar { position: fixed; left: 0; top: 0; height: 4px; background: var(--accent); transition: width .2s; z-index: 5; }
 @media print {
   @page { size: 1600px 900px; margin: 0; }
   html, body { background: #fff; }
   #deck { position: static; display: block; }
   .slide { position: relative; display: flex !important; transform: none !important; box-shadow: none; border-radius: 0; page-break-after: always; }
-  #nav, #bar, #toc { display: none !important; }
+  #bar, #toc, .foot .pg button { display: none !important; }
   body.toc #deck { left: 0; }
 }
 </style>
@@ -600,16 +602,20 @@ body:not(.toc) #toc { display: none; }
 
 </div>
 <nav id="toc" aria-label="Contents"></nav>
-<div id="nav"><button id="prev" aria-label="Previous slide">‹</button><span id="count"></span><button id="next" aria-label="Next slide">›</button></div>
 <script>
 (function () {
   var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
   var n = slides.length, cur = 0;
+  function chev(d) { return "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"" + d + "\"/></svg>"; }
   slides.forEach(function (s, k) {
     if (s.classList.contains("title-slide")) return;
     var f = document.createElement("div");
     f.className = "foot";
-    f.innerHTML = "<span>Radar node prototype · ZedBoard + AD9361</span><span>" + (k + 1) + " / " + n + "</span>";
+    f.innerHTML = "<span>Radar node prototype · ZedBoard + AD9361</span><span class=\"pg\"><button class=\"pp\" aria-label=\"Previous slide\">" + chev("M10 2 4 8l6 6") + "</button>" + (k + 1) + " / " + n + "<button class=\"pn\" aria-label=\"Next slide\">" + chev("M6 2l6 6-6 6") + "</button></span>";
+    f.querySelector(".pp").disabled = k === 0;
+    f.querySelector(".pn").disabled = k === n - 1;
+    f.querySelector(".pp").onclick = function () { show(cur - 1); };
+    f.querySelector(".pn").onclick = function () { show(cur + 1); };
     s.appendChild(f);
   });
   var toc = document.getElementById("toc"), deck = document.getElementById("deck"), links = [];
@@ -629,7 +635,6 @@ body:not(.toc) #toc { display: none; }
   function show(k) {
     cur = Math.max(0, Math.min(n - 1, k));
     slides.forEach(function (s, i) { s.classList.toggle("active", i === cur); });
-    document.getElementById("count").textContent = (cur + 1) + " / " + n;
     links.forEach(function (a, i) { a.classList.toggle("on", i === cur); });
     if (links[cur].scrollIntoView) links[cur].scrollIntoView({ block: "nearest" });
     document.getElementById("bar").style.width = ((cur + 1) / n * 100) + "%";
@@ -643,8 +648,6 @@ body:not(.toc) #toc { display: none; }
     else if (e.key === "t") { document.body.classList.toggle("toc"); fit(); }
     else if (e.key === "f" && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
   });
-  document.getElementById("prev").onclick = function () { show(cur - 1); };
-  document.getElementById("next").onclick = function () { show(cur + 1); };
   window.addEventListener("resize", fit);
   fit();
   show((parseInt(location.hash.slice(1), 10) || 1) - 1);
