@@ -1615,7 +1615,7 @@ sleep 5; ssh root@$NODE 'python3 -c "import json; t = json.load(open(\"/run/node
 <p class="part-intro">Running a node and the PC tools.</p>
 
 <div class="step" data-step="use1">
-  <div class="step-head"><h3><span class="num">I1</span>Control the node with <code>node-ctl</code></h3><span class="badge draft">draft</span></div>
+  <div class="step-head"><h3><span class="num">I1</span>Control the node with <code>node-ctl</code></h3><span class="badge ready">ready</span></div>
   <p><code>pc/node_ctl/node_ctl.py</code> is the controller of the nodes, run in the VM. Its command <code>run</code> sends the heartbeats that keep a node out of <code>SAFE</code> (every 0.5 s; without them for 2.5 s the node goes to <code>SAFE ['HEARTBEAT']</code>), checks the versions of each node and records its telemetry and its PL log. The other commands send one request each, while <code>run</code> keeps going in another terminal. Board as at the end of H5: PPS from the Zybo, network and time from the VM.</p>
   <div class="tbl"><table>
     <tr><th>Command</th><th>Role</th></tr>
@@ -1652,7 +1652,7 @@ sleep 2; grep -ho '"name": "[A-Z_]*"' build/ctl/pl_log_*.jsonl | sort | uniq -c
 #           handling of the bench)</pre></div>
 </div>
 <div class="step" data-step="use2">
-  <div class="step-head"><h3><span class="num">I2</span>Capture and analyse IQ data on the PC</h3><span class="badge draft">draft</span></div>
+  <div class="step-head"><h3><span class="num">I2</span>Capture and analyse IQ data on the PC</h3><span class="badge ready">ready</span></div>
   <p>Eight demonstration plans show what the node does, each on one plot: the WTE emits, rx_bf captures in RX windows of the same plan, and the PC plots what it receives. Tools in <code>pc/demo/</code>: <code>plans.py</code> writes the plans, <code>capture.py</code> sends one to the node and records its RX windows (it sends the heartbeats itself: <code>node-ctl run</code> is not needed), <code>plots.py</code> draws the figures.</p>
   <div class="tbl"><table>
     <tr><th>Demo</th><th>Emission</th><th>Figure</th></tr>
@@ -1684,12 +1684,12 @@ cp build/demo/*/*.png /mnt/share/out/</pre></div>
     <tr><th>Demo</th><th>Expected</th></tr>
     <tr><td><code>tone</code></td><td>Peak at +1.000 MHz</td></tr>
     <tr><td><code>chirp</code></td><td>−3 dB width about 90 ns (14 m), first side lobes about −13 dB</td></tr>
-    <tr><td><code>pulses</code></td><td>PW 10/5/20/15 µs, PRI 100/130/100/170 µs, twice</td></tr>
+    <tr><td><code>pulses</code></td><td>PW 10/5/20/15 µs, PRI 100/130/100/170 µs, twice, within 0.1 µs (edges found on the noisy envelope)</td></tr>
     <tr><td><code>barker</code></td><td>Highest side lobe −20 to −22 dB</td></tr>
-    <tr><td><code>phase</code></td><td>Error of a few degrees at most</td></tr>
-    <tr><td><code>delay</code></td><td>Error of a fraction of 1/64 sample</td></tr>
-    <tr><td><code>beam</code></td><td>Maximum where the RX calibration aligns RX1 and RX2 (0° with a calibrated <code>cal_rx.toml</code>; elsewhere with the neutral one), null of the two-channel model 25 dB or more below (the lowest measured point can be higher: beam sets every 30°)</td></tr>
-    <tr><td><code>snr</code></td><td>Gain of the matched filter close to 10 log N = 24.9 dB (N = 312 samples); coherent sum about +3 dB over the better channel (the expected value, from the pilot, is printed); plain sum: gain or loss depending on the phase RX2 − RX1</td></tr>
+    <tr><td><code>phase</code></td><td>Error 0.5° at most</td></tr>
+    <tr><td><code>delay</code></td><td>Error 0.5/64 sample at most; part of it is rounding when the delay set is not a multiple of 1/64 sample (3.7 samples here)</td></tr>
+    <tr><td><code>beam</code></td><td>With the neutral <code>cal_rx.toml</code>: maximum anywhere (it depends on the cables), null of the two-channel model about 20 dB below, limited by the amplitude difference of the two paths. With a calibrated file: maximum at 0°, null 25 dB or more below. The lowest measured point can be higher than the null of the model: beam sets every 30°</td></tr>
+    <tr><td><code>snr</code></td><td>Gain of the matched filter 10 log N = 24.9 dB (N = 312 samples) or more: up to about 32 dB seen on the board, the raw noise holding components outside the band of the chirp (not characterised yet); coherent sum about +3 dB over the better channel (the expected value, from the pilot, is printed); plain sum: gain or loss depending on the phase RX2 − RX1</td></tr>
   </table></div>
   <p>Each window of a capture is in <code>capture.npz</code> (int16, <code>n × 4</code> in M2: RX1 I, Q, RX2 I, Q; <code>n × 2</code> in M1: beam I, Q), with the headers sent by the node (time of opening <code>t_open</code> in samples of COUNTER, mode, beam set): new plots can start from there.</p>
 </div>
